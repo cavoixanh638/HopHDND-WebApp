@@ -131,9 +131,12 @@ describe('R-V3-01: optional non-status picker clear while status menus stay exac
     expect(pickerViewSource).toContain('aria-selected={value===option.value}');
     expect(pickerSource).toContain("if(nextValue===value)");
     expect(pickerSource).toContain("event.key === 'Escape'");
-    // Legacy values remain selectable when unfiltered, including all status
-    // editors. A typed department query must show only matching names.
-    expect(pickerSource).toContain("...(selectedIsFilteredOut&&!departmentFiltering ? [{ value, label: displayOrganisationName(field??'',value) }] : []),");
+    // Preserve legacy values in every field except the explicitly approved
+    // PCTTT typo in UBND leader. That fallback must offer the corrected value,
+    // not let a user select the original typo again.
+    expect(pickerSource).toContain("const selectedChoice=field==='ubndLeader'?normalizeUbndLeaderTitle(value):value;");
+    expect(pickerSource).toContain("!filteredOptions.includes(selectedChoice)");
+    expect(pickerSource).toContain("...(selectedIsFilteredOut&&!departmentFiltering ? [{ value:selectedChoice, label: displayOrganisationName(field??'',selectedChoice) }] : []),");
     expect(pickerSource).toContain("({ value: option, label: displayOrganisationName(field??'',option) })");
     expect(pickerSource).not.toContain(' (giá trị hiện tại)');
   });

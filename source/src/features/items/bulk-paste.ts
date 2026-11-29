@@ -1,5 +1,6 @@
 import type {Changes,Item,TextField} from '../../../shared/types';
 import {displayId} from '../../domain/display-id';
+import {normalizeUbndLeaderTitle} from '../../domain/leader-title';
 import {isRecognizedStatus,type StatusCatalogField} from '../../domain/status-contract';
 import {rejectsBuildChange} from '../../domain/pr95-v5-l4-build-effective';
 
@@ -98,4 +99,21 @@ export function planBulkPaste(args:{
   }
   if(!cells.length)throw Error('Vùng dán không có ô nào thay đổi (ô trống được bỏ qua).');
   return {patches,cells,rowsCovered:grid.length,columnsCovered};
+}
+
+/** Explicit preview of an exact title correction on all loaded records.
+ * Same revision-checked, lease-protected bulk apply contract as Excel paste. */
+export function planUbndLeaderTitleRepair(rows:readonly Item[],
+  canEdit?:(recordId:string,field:TextField)=>boolean):BulkPastePlan{
+  const patches:BulkPatch[]=[],cells:BulkPreviewCell[]=[];
+  for(const item of rows){
+    const before=item.ubndLeader,after=normalizeUbndLeaderTitle(before);
+    if(before===after)continue;
+    if(canEdit&&!canEdit(item.recordId,'ubndLeader'))
+      throw Error('Không có quyền sửa cột M của hồ sơ '+displayId(item)+'.');
+    patches.push({recordId:item.recordId,baseRevision:item.revision,changes:{ubndLeader:after}});
+    cells.push({recordId:item.recordId,code:displayId(item),field:'ubndLeader',column:'M',before,after});
+  }
+  if(!cells.length)throw Error('Không còn hồ sơ có chức danh PCTTT cần sửa.');
+  return {patches,cells,rowsCovered:rows.length,columnsCovered:1};
 }

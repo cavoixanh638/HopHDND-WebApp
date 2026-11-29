@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import uiPresentation from '../src/presentation/ui-presentation.json';
 import {displayOrganisationName,organisationSearchText,resolveOrganisationAlias} from '../src/domain/organisation-display';
-import {statusDisplayValue,statusReadOnlyValue,statusFilterText,statusEditSelection} from '../src/features/items/status-display';
+import {statusDisplayValue,statusReadOnlyValue,statusFilterText,statusEditSelection,statusPickerValues} from '../src/features/items/status-display';
 import {filterToolbarRows,exactChoices,newToolbarState} from '../src/features/items/list-toolbar-filters';
 import {createDemoItems} from '../src/data/demo-items';
 import {aggregateReport,DEFAULT_REPORTS} from '../src/domain/reporting';
@@ -42,5 +42,21 @@ describe('Organisation display aliases',()=>{
         expect(target[field]).toBe(alias.source);
       }
     }
+  });
+});
+
+describe('UBND leader title correction',()=>{
+  it('shows the approved correction without pretending that the raw record was saved',()=>{
+    const raw='PCTTT Nguyễn Minh An',correct='PCT TT Nguyễn Minh An';
+    expect(displayOrganisationName('ubndLeader',raw)).toBe(correct);
+    expect(displayOrganisationName('vpLeader',raw)).toBe(raw);
+    expect(displayOrganisationName('note',raw)).toBe(raw);
+    expect(displayOrganisationName('ubndLeader','PCTTTX Nguyễn Minh An')).toBe('PCTTTX Nguyễn Minh An');
+    expect(statusDisplayValue('ubndLeader',raw)).toBe(raw);
+    expect(statusPickerValues('ubndLeader',[raw,correct,'PCT Trần Minh Bình'])).toEqual([correct,'PCT Trần Minh Bình']);
+    expect(statusEditSelection('ubndLeader',raw,correct)).toBe(correct);
+    expect(statusEditSelection('ubndLeader',correct,raw)).toBeNull();
+    expect(statusFilterText('ubndLeader',raw)).toContain(correct);
+    expect(statusFilterText('ubndLeader',raw)).toContain(raw);
   });
 });

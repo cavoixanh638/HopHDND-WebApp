@@ -1,3 +1,9 @@
+## 29/11/2026 — Candidate chuẩn hóa chức danh Lãnh đạo UBND
+
+PCT TT/PCT giữ nguyên chức danh; PCTTT hiển thị PCT TT, PDF giữ tên đầy đủ. Picker chỉ chọn giá trị chuẩn. Thêm xem trước sửa hàng loạt cột M trong modal Dán từ Excel, quét toàn bộ hồ sơ và dùng revision/lease/ACK hiện có. Không đổi source/ID/Rules hoặc tự hợp nhất registry. Chưa ghi Firebase production; cần chủ dự án áp dụng trong phiên Admin và kiểm tra ACK sau phát hành. Chờ exact CI và release gate.
+
+---
+
 ## 29/11/2026 — Candidate PDF tiến độ: chia đều các khâu và căn giữa dọc
 
 Baseline đã phát hành: source `2f3978244a68660bbdf0920ce7ed8c21f49ef834`, Pages `339bb4c7f1b261b1ed35f184a31af116238bdbfd`. Commit checkpoint nguyên tree `89e7ab7ca8c0cbd4d1043f38811331f3a7d21be2` tại nhánh backup/20261129-before-pdf-progress-equal-rows trước khi chỉnh code. Dùng grid các track 1fr lấp đầy chiều cao ô bảng, cho row nở tự nhiên theo nội dung. Hai trục text căn trái và tâm dọc bằng nhau, giữ đường ngang và quy ước print cũ. Test Chromium đo 1/2/3 khâu, hàng cao, wrap, và tất cả QA in cũ. Chưa xác nhận exact CI/publisher.

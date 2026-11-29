@@ -4,6 +4,7 @@ import type {PickerViewport} from './pr95-v5-l1-picker-placement';
 import {positionCellPickerPopover} from './CellPickerPositioning';
 import { normalizeSearch } from '../../domain/search';
 import {displayOrganisationName,organisationSearchText} from '../../domain/organisation-display';
+import {normalizeUbndLeaderTitle} from '../../domain/leader-title';
 import {SearchHighlight} from './SearchHighlight';
 import {CellPickerPopupView} from './CellPickerPopupView';
 import type {CellEditSessionManager,EditorKind} from '../../data/cell-edit-leases';
@@ -99,13 +100,14 @@ export function CellPicker({ label, value, displayValue, options, searchable = f
       ? options.filter(option => normalizeSearch(organisationSearchText(field??'',option)).includes(normalizedQuery))
       : options;
   }, [open, options, query, field]);
-  const selectedIsFilteredOut = open && value !== '' && !filteredOptions.includes(value);
+  const selectedChoice=field==='ubndLeader'?normalizeUbndLeaderTitle(value):value;
+  const selectedIsFilteredOut = open && selectedChoice !== '' && !filteredOptions.includes(selectedChoice);
   // Present choices ONLY: no visual field/record heading or explanatory row.
   // Preserve an unrecognized legacy current value as a selectable choice so
   // that opening the editor never silently rewrites saved source data.
   const visibleOptions = open ? [
     ...(cellPickerCanClear(field,options)&&!departmentFiltering ? [{ value: '', label: '—' }] : []),
-    ...(selectedIsFilteredOut&&!departmentFiltering ? [{ value, label: displayOrganisationName(field??'',value) }] : []),
+    ...(selectedIsFilteredOut&&!departmentFiltering ? [{ value:selectedChoice, label: displayOrganisationName(field??'',selectedChoice) }] : []),
     ...filteredOptions.filter(option => option !== '').map(option => ({ value: option, label: displayOrganisationName(field??'',option) })),
   ] : [];
 

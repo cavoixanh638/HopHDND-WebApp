@@ -185,3 +185,14 @@ describe('Print full staff values without UI field labels',()=>{
       {field:'room',value:'Phòng Tổng hợp'},{field:'specialist',value:'Lê Văn C'}]);
   });
 });
+
+describe('Full UBND leader title in print',()=>{
+  it('corrects only the known title typo in visible personnel values',()=>{
+    const record={ubndLeader:'PCTTT Nguyễn Minh An',vpLeader:'PCVP Trần Minh Bình',room:'Phòng mẫu',specialist:'Nguyễn Văn C'};
+    expect(printStaffValues(['ubndLeader','vpLeader'],record)).toEqual([
+      {field:'ubndLeader',value:'PCT TT Nguyễn Minh An'},
+      {field:'vpLeader',value:'PCVP Trần Minh Bình'}
+    ]);
+    expect(record.ubndLeader).toBe('PCTTT Nguyễn Minh An');
+  });
+});

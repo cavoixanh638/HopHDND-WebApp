@@ -1,5 +1,6 @@
 import type {Item,TextField} from '../../../shared/types';
 import {displayOrganisationName} from '../../domain/organisation-display';
+import {normalizeUbndLeaderTitle} from '../../domain/leader-title';
 import {canonicalStatus,OFFICIAL_STATUS_CHOICES,DEFAULT_STATUS_CHOICE_KEYS,type StatusCatalogField} from '../../domain/status-contract';
 import {effectiveBuildStatus} from '../../domain/pr95-v5-l4-build-effective';
 
@@ -14,11 +15,13 @@ export function statusDisplayValue(field:string,raw:string):string {
 /** Only official menu presets. CellPicker may additionally display a currently
  * selected UNKNOWN source value, but never re-add a known legacy alias. */
 export function statusPickerValues(field:string,choices:readonly string[]):string[]{
+  if(field==='ubndLeader')return [...new Set(choices.map(normalizeUbndLeaderTitle))];
   return isStatusDisplayField(field)?[...DEFAULT_STATUS_CHOICE_KEYS[field]]:[...choices];
 }
 /** A no-op for opening/closing/Esc or selecting the canonical representation
  * of the current raw alias. Only explicit different official choices patch. */
 export function statusEditSelection(field:string,raw:string,selected:string):string|null{
+  if(field==='ubndLeader')selected=normalizeUbndLeaderTitle(selected);
   if(selected===statusDisplayValue(field,raw)||selected===raw)return null;
   if(isStatusDisplayField(field)&&!OFFICIAL_STATUS_CHOICES[field].includes(selected))return null;
   return selected;

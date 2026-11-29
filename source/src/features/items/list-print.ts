@@ -1,4 +1,5 @@
 import {canonicalStatus} from '../../domain/status-contract';
+import {normalizeUbndLeaderTitle} from '../../domain/leader-title';
 import printLayout from '../../presentation/print-layout.json';
 
 /** A4 landscape print snapshot of exactly the List heading and visible cells.
@@ -196,7 +197,8 @@ export type PrintStaffRecord={recordId:string}&Record<PrintStaffField,string>;
 export function printStaffValues(visible:readonly PrintStaffField[],
   record:Readonly<Record<PrintStaffField,string>>):Array<{field:PrintStaffField;value:string}>{
   return PRINT_STAFF_FIELDS.filter(field=>visible.includes(field)).flatMap(field=>{
-    const value=String(record[field]??'').replace(/\s+/gu,' ').trim();
+    const full=String(record[field]??'').replace(/\s+/gu,' ').trim();
+    const value=field==='ubndLeader'?normalizeUbndLeaderTitle(full):full;
     return value&&value!=='—'?[{field,value}]:[];
   });
 }
@@ -240,6 +242,7 @@ function renderPrintCell(cell:HTMLTableCellElement,target:HTMLTableCellElement,r
     // An on-screen add prompt is an affordance, never printed business data.
     const plain=appendPart(target,'div','hdnd-print-plain',
       value.classList.contains('inline-note-empty')?'—':displayText(value));
+    if(kind==='ubndLeader'&&record)plain.textContent=normalizeUbndLeaderTitle(String(record.ubndLeader??'').replace(/\s+/gu,' ').trim())||'—';
     if(['progressParty','progressBuild','progressCouncil'].includes(kind))
       plain.dataset.tone=printStageTone(kind,plain.textContent??'');
   }
