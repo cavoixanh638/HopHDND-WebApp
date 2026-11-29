@@ -1,3 +1,10 @@
+## CHỈ THỊ 29/11/2026 — GIỮ NGUYÊN CHỨC DANH PCT TT KHI VIẾT TẮT
+
+- PCT TT = Phó Chủ tịch Thường trực: cả hai từ thuộc chức danh, phải giữ nguyên. Viết tắt chỉ phần họ tên: PCT TT N.M.An; PCT T.V.Bình. Dạng PCTTT cũ được trình bày thành PCT TT trong chế độ viết tắt, không ghi vào dữ liệu. Không suy diễn PCTT hay thay các chức danh khác. Áp dụng qua helper abbreviateLeaderName dùng chung trong cột gộp và cột riêng.
+- Tách PR thuần UI khỏi PR #262 xử lý dữ liệu để phát hành tự động, không thay Firebase, Excel, dropdown giá trị nguồn, báo cáo, PDF, quyền hay release gate. Giữ dữ liệu nguyên gốc khi chỉ xem; không nhập lại Excel hoặc sửa ID. Test trường hợp TT, khoảng trắng, bare title, legacy, tên đã viết tắt và chức danh cũ. Chỉ merge sau exact CI + auto preflight.
+
+---
+
 ## CHỈ THỊ 29/11/2026 — PDF TIẾN ĐỘ 3 KHÂU: CHIA ĐỀU CHIỀU CAO, CĂN GIỮA DỌC
 
 - Mốc trước sửa: commit `89e7ab7ca8c0cbd4d1043f38811331f3a7d21be2` tại nhánh `backup/20261129-before-pdf-progress-equal-rows`, cùng tree với bản Pages đã phát hành `339bb4c7f1b261b1ed35f184a31af116238bdbfd`.
