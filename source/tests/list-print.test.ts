@@ -46,11 +46,17 @@ describe('Readable print status and normal content typography',()=>{
     expect(state).toContain('background:transparent;text-align:left');
     expect(state).not.toContain('text-align:center');
     expect(LIST_A4_PRINT_CSS).toContain('align-items:stretch;gap:0');
+    expect(LIST_A4_PRINT_CSS).toMatch(/\.hdnd-print-stage-grid\{\s*display:grid;grid-auto-rows:1fr;height:100%;/);
+    expect(LIST_A4_PRINT_CSS).toContain('height:1px;padding-top:0;padding-bottom:0');
+    expect(label).toContain('align-items:center');
+    expect(state).toContain('align-items:center');
     expect(LIST_A4_PRINT_CSS).not.toMatch(/(?:^|[;{])\s*border[^:;{}]*:[^;{}]*\bdashed\b/);
     expect(LIST_A4_PRINT_CSS).not.toMatch(/\.hdnd-print-stage-row\[data-tone=/);
     expect(state).toContain('border:0;');
     expect(state).not.toMatch(/border-(?:top|right|bottom|left|style|width):/);
     const source=readFileSync(new URL('../src/features/items/list-print.ts',import.meta.url),'utf8');
+    expect(source).toContain("const grid=appendPart(target,'div','hdnd-print-stage-grid','')");
+    expect(source).toContain("const line=appendPart(grid,'div','hdnd-print-stage-row','')");
     expect(source).toContain('line.dataset.tone=tone;');
     expect(LIST_A4_PRINT_CSS).not.toContain(`margin-top:${printLayout.gapMm}mm;`);
     expect(LIST_A4_PRINT_CSS).toMatch(/\.hdnd-print-stage-row \+ \.hdnd-print-stage-row\{\s*border-top:\.35pt solid #aaa;\s*\}/);

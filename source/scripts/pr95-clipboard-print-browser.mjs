@@ -138,6 +138,9 @@ try{
       const label=row.querySelector('.hdnd-print-stage-label');
       const r=row.getBoundingClientRect(),t=outer.getBoundingClientRect();
       const b=badge.getBoundingClientRect(),l=label.getBoundingClientRect(),v=value?.getBoundingClientRect();
+      const grid=row.parentElement,g=grid.getBoundingClientRect();
+      const heights=[...grid.children].map(el=>el.getBoundingClientRect().height);
+      const heightSpread=Math.max(...heights)-Math.min(...heights);
       const css=getComputedStyle(badge),rowCss=getComputedStyle(row),labelCss=getComputedStyle(label);
       const labelRange=document.createRange();
       labelRange.selectNodeContents(label);
@@ -184,7 +187,10 @@ try{
         statusSlack:b.right-statusTextRect.right-parseFloat(css.paddingRight),
         labelTrack:l.width,stateTrack:b.width,cellWidth:t.width,
         contiguous:!before||Math.abs(r.top-before.bottom)<=.25,
-        height:r.height,gap:before?r.top-before.bottom:null};
+        height:r.height,gap:before?r.top-before.bottom:null,
+        heightSpread,fullCell:Math.abs(g.top-t.top)<=1&&Math.abs(t.bottom-g.bottom)<=1,
+        labelVerticallyCentered:Math.abs((labelTextRect.top+labelTextRect.bottom-r.top-r.bottom)/2)<=1.5,
+        statusVerticallyCentered:Math.abs((statusTextRect.top+statusTextRect.bottom-r.top-r.bottom)/2)<=1.5};
     });
     // Audit actual L04 geometry in the same print media as L03, without
     // altering the browser, clipboard, PDF or network-isolation shell.
@@ -205,6 +211,49 @@ try{
       stages[0].staffRows=staffRows;
       stages[0].idWeights=[...document.querySelectorAll('#hdnd-a4-print-root td[data-print-kind="displayCode"] .hdnd-print-plain')].map(el=>getComputedStyle(el).fontWeight);
     }
+    // Extra visual probes reuse the actual printed record, not a mock CSS
+    // replica. Test 1/2/3 visible stages, taller neighboring content and a
+    // wrapped exceptional value. Remove the synthetic clones before PDF output.
+    const sample=document.querySelector('#hdnd-a4-print-root .hdnd-print-stage-grid')?.closest('tr');
+    const equalHeightCases=[];
+    if(sample){
+      for(const count of [1,2,3]){
+        for(const tall of [false,true]){
+          const probe=sample.cloneNode(true),grid=probe.querySelector('.hdnd-print-stage-grid');
+          while(grid.children.length>count)grid.lastElementChild.remove();
+          const neighbor=probe.querySelector('td[data-print-kind="content"]');
+          if(tall&&neighbor){
+            const content=neighbor.querySelector('.hdnd-print-document-main')??neighbor;
+            content.textContent=Array.from({length:8},()=> 'Nội dung kiểm thử chiều cao').join('\n');
+          }
+          sample.parentElement.appendChild(probe);
+          const measure=()=>{
+            const g=grid.getBoundingClientRect(),cell=grid.parentElement.getBoundingClientRect();
+            const rows=[...grid.children].map(el=>{
+              const rect=el.getBoundingClientRect();
+              const centered=[...el.querySelectorAll('.hdnd-print-stage-label,.hdnd-print-stage-value')].every(part=>{
+                const range=document.createRange();range.selectNodeContents(part);
+                const text=range.getBoundingClientRect();
+                return Math.abs((text.top+text.bottom-rect.top-rect.bottom)/2)<=1.5&&
+                  text.top>=rect.top-.5&&text.bottom<=rect.bottom+.5;
+              });
+              return {height:rect.height,centered};
+            });
+            return {count,tall,rows,cellHeight:cell.height,gridHeight:g.height,
+              fullCell:Math.abs(g.top-cell.top)<=1&&Math.abs(cell.bottom-g.bottom)<=1,
+              spread:Math.max(...rows.map(r=>r.height))-Math.min(...rows.map(r=>r.height))};
+          };
+          equalHeightCases.push(measure());
+          if(count===3&&!tall){
+            const status=grid.querySelector('.hdnd-print-stage-value');
+            status.textContent=Array.from({length:5},()=> 'Trạng thái kiểm thử xuống dòng').join(' ');
+            equalHeightCases.push({...measure(),wrapped:true});
+          }
+          probe.remove();
+        }
+      }
+    }
+    if(stages.length)stages[0].equalHeightCases=equalHeightCases;
     const neutral=(color)=>{
       if(color==='transparent')return true;
       const m=color.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*[\d.]+)?\)$/);
@@ -254,6 +303,19 @@ try{
     s.height>=printLayout.minHeightMm*96/25.4-.5&&
     (s.gap===null||Math.abs(s.gap)<=.25)),
     'Print stage rows must align and touch, keep horizontal rules inset, and fully contain text: '+JSON.stringify(renderInfo.stages));
+  assert(renderInfo.stages.every(s=>s.heightSpread<=.25&&s.fullCell&&
+    s.labelVerticallyCentered&&s.statusVerticallyCentered),
+    'Progress rows must equally fill the record and center both text tracks');
+  const equalHeightCases=renderInfo.stages[0].equalHeightCases;
+  assert.equal(equalHeightCases.length,7,'Missing 1/2/3-stage and wrapped layout probes');
+  assert(equalHeightCases.every(c=>c.rows.length===c.count&&c.spread<=.25&&c.fullCell&&
+    c.rows.every(r=>r.centered)),'Equal-height stage layout failed: '+JSON.stringify(equalHeightCases));
+  for(const count of [1,2,3]){
+    const normal=equalHeightCases.find(c=>c.count===count&&!c.tall&&!c.wrapped);
+    const tall=equalHeightCases.find(c=>c.count===count&&c.tall);
+    assert(tall.cellHeight>normal.cellHeight+10,'Taller adjacent content must expand the complete stage grid');
+  }
+  console.log('PRINT_EQUAL_HEIGHT_CENTERED_STAGES_PASS '+JSON.stringify(equalHeightCases));
   // Actual print-size DOM: the longest label and longest status must each
   // fit on one line with just the tiny rounding margin. This catches both
   // wasted space and too-narrow clipping even when screen widths are huge.

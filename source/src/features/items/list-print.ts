@@ -66,6 +66,15 @@ export const LIST_A4_PRINT_CSS=`
      No vertical divider, nested borders, dashed lines or status fills.
      Labels and statuses retain aligned tracks, sized to the longest visible
      text in the actual print snapshot rather than the screen layout. */
+  /* A small CSS table-cell height enables percentage sizing without imposing
+     a fixed record height: the tallest neighboring cell still sets the row.
+     Equal flexible tracks fill that available height, or grow for wrapped text. */
+  #hdnd-a4-print-root td:has(> .hdnd-print-stage-grid){
+    height:1px;padding-top:0;padding-bottom:0;
+  }
+  #hdnd-a4-print-root .hdnd-print-stage-grid{
+    display:grid;grid-auto-rows:1fr;height:100%;
+  }
   #hdnd-a4-print-root .hdnd-print-stage-row{
     display:grid;grid-template-columns:minmax(0,var(--hdnd-print-stage-label-width,${printLayout.leftPercent}%)) minmax(0,1fr);
     align-items:stretch;gap:0;min-height:${printLayout.minHeightMm}mm;box-sizing:border-box;
@@ -158,14 +167,17 @@ export function printStageTone(field:string,value:string):PrintStageTone{
   return 'neutral';
 }
 function printStageRows(source:Element,target:HTMLTableCellElement):void {
-  for(const row of Array.from(source.querySelectorAll('.compact-stage-row'))){
+  const rows=Array.from(source.querySelectorAll('.compact-stage-row'));
+  if(!rows.length)return;
+  const grid=appendPart(target,'div','hdnd-print-stage-grid','');
+  for(const row of rows){
     const labelElement=row.querySelector('.compact-stage-title');
     let label=displayText(labelElement);
     const level=row.querySelector('.compact-stage-level[data-level-editor="true"]');
     const levelValue=displayText(level);
     if(levelValue&&!label.includes(levelValue))label+=' ('+levelValue+')';
     const status=row.querySelector('.compact-stage-state');
-    const line=appendPart(target,'div','hdnd-print-stage-row','');
+    const line=appendPart(grid,'div','hdnd-print-stage-row','');
     appendPart(line,'span','hdnd-print-stage-label',label);
     const shown=displayText(status)||'—';
     const badge=appendPart(line,'span','hdnd-print-stage-state','');
