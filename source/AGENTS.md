@@ -1,3 +1,11 @@
+## CHỈ THỊ 29/11/2026 — PDF TIẾN ĐỘ 3 KHÂU: CHIA ĐỀU CHIỀU CAO, CĂN GIỮA DỌC
+
+- Mốc trước sửa: commit `89e7ab7ca8c0cbd4d1043f38811331f3a7d21be2` tại nhánh `backup/20261129-before-pdf-progress-equal-rows`, cùng tree với bản Pages đã phát hành `339bb4c7f1b261b1ed35f184a31af116238bdbfd`.
+- Trong mỗi hồ sơ, các khâu thực sự hiển thị chia đều chiều cao ô Tiến độ 3 khâu (2 khâu = 1/2, 3 khâu = 1/3; 1 khâu = toàn ô). Tự giãn theo chiều cao hàng bảng do các cột khác quyết định, không để cả cụm dồn vào giữa ô. Nhãn và trạng thái căn giữa theo chiều dọc của từng khâu, giữ hai trục căn trái, đường ngang mảnh, trắng đen, độ rộng tự co, font và quy ước nhấn trạng thái. Khi chữ dài bất thường, cho xuống dòng và tự tăng chiều cao, không cắt chữ. Chỉ thay PDF gộp; PDF tách, WebApp, dữ liệu và quyền giữ nguyên.
+- Kiểm thử Chromium đo chiều cao tất cả dòng, tâm chữ, độ phủ ô, trường hợp 1/2/3 khâu, cột bên cạnh nhiều dòng và trạng thái xuống dòng; giữ toàn bộ test PDF A4, phân trang, RGB, clipboard, network isolation. Không thay cổng phát hành.
+
+---
+
 ## CHỈ THỊ 28/11/2026 — TIẾN ĐỘ 3 KHÂU GỘP HOẶC TÁCH
 
 - Checkbox “Gộp Tiến độ 3 khâu” trong Tùy chọn cột; mặc định bật, cờ mới thiếu vẫn gộp. Tắt hiện bốn cột F–I: cấp Thành ủy và ba tiến độ. Không đổi quyền, dữ liệu, ẩn/hiện hay lựa chọn khác; bật lại khôi phục nhóm. Bố cục và popup dùng đường hiện hành.

@@ -1,3 +1,9 @@
+## 29/11/2026 — Candidate PDF tiến độ: chia đều các khâu và căn giữa dọc
+
+Baseline đã phát hành: source `2f3978244a68660bbdf0920ce7ed8c21f49ef834`, Pages `339bb4c7f1b261b1ed35f184a31af116238bdbfd`. Commit checkpoint nguyên tree `89e7ab7ca8c0cbd4d1043f38811331f3a7d21be2` tại nhánh backup/20261129-before-pdf-progress-equal-rows trước khi chỉnh code. Dùng grid các track 1fr lấp đầy chiều cao ô bảng, cho row nở tự nhiên theo nội dung. Hai trục text căn trái và tâm dọc bằng nhau, giữ đường ngang và quy ước print cũ. Test Chromium đo 1/2/3 khâu, hàng cao, wrap, và tất cả QA in cũ. Chưa xác nhận exact CI/publisher.
+
+---
+
 ## 28/11/2026 — Tiến độ 3 khâu có thể tách/gộp
 
 Candidate tiếp nối #258 đã phát hành. Checkbox mergeProgressStages mặc định true, false hiển thị riêng F–I. Giữ quyền, ẩn/hiện, bộ lọc, tên nhóm; PDF theo bảng hiện hành và nhấn trạng thái như trước. Unit và Chromium split/group + print; chưa xác nhận CI hoặc phát hành. Không đổi Rules, dữ liệu, policy.
