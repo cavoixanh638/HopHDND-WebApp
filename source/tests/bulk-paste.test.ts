@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {createDemoItems} from '../src/data/demo-items';
-import {BULK_PASTE_COLUMNS,parseExcelClipboard,planBulkPaste} from '../src/features/items/bulk-paste';
+import {BULK_PASTE_COLUMNS,parseExcelClipboard,planBulkPaste,planUbndLeaderTitleRepair} from '../src/features/items/bulk-paste';
 
 describe('bulk Excel clipboard import without file upload',()=>{
   it('reads a single column with CRLF and preserves a quoted multiline field',()=>{
@@ -40,5 +40,19 @@ describe('bulk Excel clipboard import without file upload',()=>{
     expect(()=>planBulkPaste({rows,startRecordId:rows[0].recordId,startField:'content',text:'=SUM(A1:A2)'})).toThrow('công thức');
     expect(()=>parseExcelClipboard('x'.repeat(500001))).toThrow('500.000');
     expect(()=>parseExcelClipboard('"incomplete')).toThrow('chưa đóng');
+  });
+});
+
+describe('Explicit UBND title data repair',()=>{
+  it('plans exactly the affected M fields, including records outside a filtered view; preserves IDs and revision',()=>{
+    const rows=createDemoItems(4).map((r,i)=>({...r,ubndLeader:['PCTTT Nguyễn Minh An','PCT TT Nguyễn Minh An','PCT Trần Minh Bình','PCTT Phạm Văn C'][i],vpLeader:'PCTTT Nguyễn Minh An'}));
+    const plan=planUbndLeaderTitleRepair(rows,()=>true);
+    expect(plan.rowsCovered).toBe(4);
+    expect(plan.patches).toEqual([{recordId:rows[0].recordId,baseRevision:rows[0].revision,changes:{ubndLeader:'PCT TT Nguyễn Minh An'}}]);
+    expect(plan.cells[0]).toMatchObject({field:'ubndLeader',column:'M',before:'PCTTT Nguyễn Minh An',after:'PCT TT Nguyễn Minh An'});
+    expect(rows[0].ubndLeader).toBe('PCTTT Nguyễn Minh An');
+    expect(rows[0].vpLeader).toBe('PCTTT Nguyễn Minh An');
+    expect(()=>planUbndLeaderTitleRepair(rows,()=>false)).toThrow('Không có quyền');
+    expect(()=>planUbndLeaderTitleRepair(rows.slice(1))).toThrow('Không còn hồ sơ');
   });
 });

@@ -1,6 +1,7 @@
 import type {Item} from '../../../shared/types';
 import type {ItemColumn,SharedCompactDisplay,CompactGroupLabels} from '../../data/item-preferences';
 import {projectedGroupWidth} from '../../data/resize-last-column';
+import {normalizeUbndLeaderTitle} from '../../domain/leader-title';
 
 /** Labels for stable group identities; user overrides live in ItemLayout.groupLabels. */
 export const COMPACT_GROUP_DEFAULT_LABELS={
@@ -90,18 +91,18 @@ export function abbreviateVietnameseName(name:string):string {
     words[words.length-1]].join('');
 }
 /** A leader's office title is NEVER part of their abbreviated personal name.
- * Keep official labels (PCVP, Q.CVP, PCT, PCTT etc.) exactly as stored in Excel.
+ * Keep PCT TT, PCT, PCVP, Q.CVP and other recognized titles intact.
  * This changes displayed text only; source values and filters stay untouched. */
 export function abbreviateLeaderName(value:string):string {
-  const input=value.trim();
-  if(!input)return input;
-  const leading=input.match(/^((?:Q\.\s*CVP|Q\.?\s*CT|PCVP|CVP|PCTT|PCT|CT))(\s*[:：–-]\s*|\s+)(.+)$/iu);
+  const input=normalizeUbndLeaderTitle(value).trim();
+  if(!input||/^PCT\s+TT$/iu.test(input))return input;
+  const leading=input.match(/^((?:Q\.\s*CVP|Q\.?\s*CT|PCVP|CVP|PCT\s+TT|PCTT|PCT|CT))(\s*[:：–-]\s*|\s+)(.+)$/iu);
   if(leading){
     const [,title,separator,name]=leading;
     const abbreviated=abbreviateVietnameseName(name);
     return title+(separator.trim()?separator:' ')+abbreviated;
   }
-  const trailing=input.match(/^(.+?)\s+(\((?:Q\.\s*CVP|Q\.?\s*CT|PCVP|CVP|PCTT|PCT|CT)\))$/iu);
+  const trailing=input.match(/^(.+?)\s+(\((?:Q\.\s*CVP|Q\.?\s*CT|PCVP|CVP|PCT\s+TT|PCTT|PCT|CT)\))$/iu);
   if(trailing)return abbreviateVietnameseName(trailing[1])+' '+trailing[2];
   // A bare title is a role, not a person: never turn it into initials.
   return abbreviateVietnameseName(input);

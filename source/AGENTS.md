@@ -1,3 +1,11 @@
+## CHỈ THỊ 29/11/2026 — CHỨC DANH LÃNH ĐẠO UBND
+
+- PCT TT và PCT là chức danh, giữ nguyên khi rút gọn họ tên; chỉ viết tắt các từ của tên, không thêm dấu chấm sau chức danh. Dạng nhập sai PCTTT ở đầu cột M chuẩn hóa thành PCT TT, giữ nguyên phần tên; không suy diễn PCTT, các chức danh khác hoặc trường khác. Repo public chỉ dùng tên giả trong test.
+- Hiển thị đầy đủ/viết tắt, PDF, tìm kiếm và lựa chọn chuẩn; menu không tạo thêm lựa chọn PCTTT. Giá trị gốc và lịch sử không bị ghi khi chỉ xem. Sửa dữ liệu thật theo quyền Admin qua Dán từ Excel → Chuẩn hóa chức danh Lãnh đạo UBND → xem trước toàn bộ hồ sơ → xác nhận; dùng bulk apply hiện có, kiểm revision, khóa ô, quyền, lỗi xung đột và Firebase ACK. Không thay Rules, không ghi production từ CI. Danh mục lưu/ID nhóm báo cáo giữ nguyên để tránh tự hợp nhất nhóm; mục cũ không được chọn lại trong menu và có thể xóa sau khi hết sử dụng.
+- Kiểm thử tên mẫu, tiền tố đúng/nhầm, chọn/lưu và preview chỉ cột M. Chờ exact CI + owner release gate do thêm luồng xử lý dữ liệu. Không khẳng định dữ liệu Firebase đã đổi nếu chưa có xác nhận đọc lại.
+
+---
+
 ## CHỈ THỊ 29/11/2026 — PDF TIẾN ĐỘ 3 KHÂU: CHIA ĐỀU CHIỀU CAO, CĂN GIỮA DỌC
 
 - Mốc trước sửa: commit `89e7ab7ca8c0cbd4d1043f38811331f3a7d21be2` tại nhánh `backup/20261129-before-pdf-progress-equal-rows`, cùng tree với bản Pages đã phát hành `339bb4c7f1b261b1ed35f184a31af116238bdbfd`.

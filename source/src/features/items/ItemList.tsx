@@ -1707,7 +1707,7 @@ export function ItemList({ items, drafts, errors, savingRows, busy, onUpdate, on
         <span>Đang hiển thị <strong>{rows.length}</strong> / {items.length} nội dung</span>
       </footer></>}
     </div>}
-    {bulkPasteOpen&&denseChrome&&onBulkApply&&<BulkPasteModal rows={rows} live={sourceKind==='firebase'}
+    {bulkPasteOpen&&denseChrome&&onBulkApply&&<BulkPasteModal rows={rows} allRows={items} live={sourceKind==='firebase'}
       canEdit={(id,field)=>!locked&&!!canEditCell?.(id,field)}
       onApply={onBulkApply} onClose={()=>setBulkPasteOpen(false)}/>}
     {editingGroupLabels!==null&&<Modal title={'Đổi tên '+COMPACT_GROUP_DEFAULT_LABELS[editingGroupKey]} onClose={closeGroupLabelEditor}>

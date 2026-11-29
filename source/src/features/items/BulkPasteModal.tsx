@@ -2,12 +2,12 @@ import {useState} from 'react';
 import type {Item,TextField} from '../../../shared/types';
 import {displayId} from '../../domain/display-id';
 import {Modal} from '../../components/Modal';
-import {BULK_PASTE_COLUMNS,planBulkPaste,
+import {BULK_PASTE_COLUMNS,planBulkPaste,planUbndLeaderTitleRepair,
   type BulkPastePlan,type BulkPatch} from './bulk-paste';
 
 /** Browser-only staged paste. No file upload; no server or lease write. */
-export function BulkPasteModal({rows,onClose,onApply,canEdit,live=false}:{
-  rows:readonly Item[];onClose:()=>void;live?:boolean;
+export function BulkPasteModal({rows,allRows=rows,onClose,onApply,canEdit,live=false}:{
+  rows:readonly Item[];allRows?:readonly Item[];onClose:()=>void;live?:boolean;
   onApply:(patches:readonly BulkPatch[])=>Promise<void>|void;
   canEdit:(id:string,field:TextField)=>boolean;
 }){
@@ -15,20 +15,26 @@ export function BulkPasteModal({rows,onClose,onApply,canEdit,live=false}:{
   const [field,setField]=useState<TextField>('content');
   const [clipboard,setClipboard]=useState('');
   const [plan,setPlan]=useState<BulkPastePlan|null>(null);
+  const [repairMode,setRepairMode]=useState(false);
   const [error,setError]=useState('');
   const [applying,setApplying]=useState(false);
-  const reset=()=>{setPlan(null);setError('');};
+  const reset=()=>{setPlan(null);setRepairMode(false);setError('');};
   const preview=()=>{
     reset();
     try{setPlan(planBulkPaste({rows,startRecordId:rowId,startField:field,
       text:clipboard,canEdit}));}
     catch(cause){setError(cause instanceof Error?cause.message:'Không kiểm tra được vùng dán.');}
   };
+  const previewRepair=()=>{
+    reset();setRepairMode(true);
+    try{setPlan(planUbndLeaderTitleRepair(allRows,canEdit));}
+    catch(cause){setError(cause instanceof Error?cause.message:'Không kiểm tra được chức danh.');}
+  };
   const apply=async()=>{
     if(!plan||applying)return;
     setApplying(true);
     try{
-      const fresh=planBulkPaste({rows,startRecordId:rowId,startField:field,
+      const fresh=repairMode?planUbndLeaderTitleRepair(allRows,canEdit):planBulkPaste({rows,startRecordId:rowId,startField:field,
         text:clipboard,canEdit});
       if(JSON.stringify(fresh)!==JSON.stringify(plan))
         throw Error('Dữ liệu đã thay đổi, cần xem trước lại.');
@@ -70,11 +76,15 @@ export function BulkPasteModal({rows,onClose,onApply,canEdit,live=false}:{
         {live
           ?' Khi xác nhận, ứng dụng xin khóa ô, kiểm tra dữ liệu mới và tạo bản nháp để Firebase tự lưu từng hồ sơ. Nếu lưu bị lỗi, kiểm tra kết quả trước khi thử lại; không có cam kết giao dịch nhiều hồ sơ nguyên khối.'
           :' Bản xem thử chỉ ghi vào bộ nhớ RAM, không gửi Firebase hoặc Google Sheets.'}</p>
+      <details><summary>Chuẩn hóa chức danh Lãnh đạo UBND</summary>
+        <p>Rà soát toàn bộ hồ sơ đang tải (kể cả ngoài bộ lọc), chỉ sửa cột M: PCTTT → PCT TT. Giữ nguyên họ tên, chức danh khác và mọi cột khác.</p>
+        <button type="button" className="button ghost" disabled={applying||!allRows.length} onClick={previewRepair}>Xem trước sửa PCTTT → PCT TT</button>
+      </details>
       {error&&<p role="alert" className="notice error-text">{error}</p>}
       {plan&&<section className="bulk-paste-review" aria-label="Xem trước dữ liệu dán">
         <p role="status">Dự kiến sửa <strong>{plan.cells.length} ô</strong> trên
           <strong> {plan.patches.length} hồ sơ</strong>
-          {' · '}vùng copy {plan.rowsCovered} hàng × {plan.columnsCovered} cột.</p>
+          {' · '}{repairMode?'Rà soát '+plan.rowsCovered+' hồ sơ, chỉ cột M':'vùng copy '+plan.rowsCovered+' hàng × '+plan.columnsCovered+' cột'}.</p>
         <div className="table-wrap">
           <table className="data-table"><thead><tr>
             <th>ID</th><th>Cột</th><th>Nội dung cũ</th><th>Sẽ thay bằng</th>
