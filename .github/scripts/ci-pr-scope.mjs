@@ -7,10 +7,13 @@
  * This script never deploys, writes a GitHub status or calls a network API.
  */
 import {execFileSync} from 'node:child_process';
-import {appendFileSync} from 'node:fs';
+import {appendFileSync,readFileSync} from 'node:fs';
+import {isSafeOrdinaryFeatureChange} from '../../source/scripts/pages-release-policy.mjs';
 import {pathToFileURL} from 'node:url';
 
 export const SUITE_KINDS = Object.freeze({
+  'verify-full': ['excel','picker','item-style','presentation','print','report','summary','critical'],
+  'operational': ['excel','picker','item-style','presentation','print','report','summary','critical'],
   'excel-schema': ['excel', 'critical'],
   'original-excel': ['excel', 'critical'],
   'guest-save': ['picker', 'item-style', 'critical'],
@@ -21,6 +24,27 @@ export const SUITE_KINDS = Object.freeze({
   'status-cas': ['picker', 'critical'],
 });
 
+// One quick UI lane for CSS and specifically audited presentation-only leaves.
+const quickModules=new Set([
+  'source/src/features/items/ItemSummaryCards.tsx',
+  'source/src/features/items/list-nowrap-widths.ts',
+  'source/src/features/items/l03-width-geometry.ts',
+]);
+const quickTests=new Set([
+  'source/tests/pr95-ui-v2-l1-summary-render.test.tsx',
+  'source/tests/pr95-v5-l2-admin-summary-diagnostics.test.tsx',
+  'source/tests/pr95-v6-l3-layout.test.ts',
+  'source/tests/pr95-v5-l1-layout.test.ts',
+  'source/tests/real-demo-visual-parity.test.ts',
+  'source/tests/item-viewport-width.test.ts',
+  'source/tests/group-label-r15-ui.test.ts',
+]);
+const quickCss=path=>/^source\/src\/[a-zA-Z0-9_./-]+\.css$/.test(path);
+const doc=path=>path==='README.md'||path==='AGENTS.md'||path==='source/AGENTS.md'||/^(?:source\/)?docs\/[a-zA-Z0-9_./-]+\.md$/.test(path);
+export function isQuickUiOnly(paths){
+  return Array.isArray(paths)&&paths.length>0&&paths.length<=3000&&paths.every(p=>
+    typeof p==='string'&&!p.includes('..')&&(doc(p)||quickCss(p)||quickModules.has(p)||quickTests.has(p)));
+}
 const safePresentationModules = new Set([
   'source/src/components/ColumnResizeHandle.tsx',
   'source/src/components/useElementWidth.ts',
@@ -42,6 +66,7 @@ export function classifyPath(path) {
   // Workflow / script / policy edits are ALWAYS full matrix, even for this script.
   if (path.startsWith('.github/') || path.startsWith('qa-standards/')) return 'critical';
   if (path === 'README.md' || path.startsWith('docs/') || path.startsWith('source/docs/') || path.endsWith('.md')) return 'docs';
+  if(path==='source/src/features/items/ItemSummaryCards.tsx')return 'summary';
   if (path === 'source/src/features/items/list-print.ts' || path === 'source/src/presentation/print-layout.json') return 'print';
   if (path === 'source/src/presentation/ui-presentation.json') return 'picker';
   if (pickerPresentationModules.has(path)) return 'picker';
@@ -67,7 +92,15 @@ export function decideScope(suite, changedPaths) {
     return {run: true, reason: 'missing-or-oversized-diff', kinds: ['critical']};
   }
   const kinds = [...new Set(changedPaths.map(classifyPath))].sort();
-  const run = kinds.some(kind => SUITE_KINDS[suite].includes(kind));
+  // Preserve check names but skip irrelevant expensive work. Screen CSS also
+  // keeps the existing separate print regression. Other quick edits need only
+  // the primary Verify source job.
+  if(isQuickUiOnly(changedPaths)){
+    const run=suite==='list-browser'&&changedPaths.some(quickCss);
+    return {run,reason:run?'quick-ui-print-regression':'quick-ui-covered-by-verify',kinds};
+  }
+  // A summary leaf mixed with an unrecognized change is not quick.
+  const run=kinds.includes('summary')||kinds.some(kind=>SUITE_KINDS[suite].includes(kind));
   return {run, reason: run ? 'affected-or-unknown' : 'not-affected-by-allowlisted-changes', kinds};
 }
 
@@ -83,26 +116,42 @@ export function changedPathsFromCheckout(cwd = process.cwd()) {
   return output.split('\0').filter(Boolean);
 }
 
-export function evaluateCheckout(suite, {eventName = process.env.GITHUB_EVENT_NAME, cwd = process.cwd()} = {}) {
-  if (!Object.hasOwn(SUITE_KINDS, suite)) throw new Error('Unknown QA suite: ' + suite);
-  if (eventName !== 'pull_request') return {run: true, reason: 'non-pr-event-full-qa', kinds: ['critical'], files: 0};
-  try {
-    const paths = changedPathsFromCheckout(cwd);
-    const decision = decideScope(suite, paths);
-    return {...decision, files: paths.length};
-  } catch (error) {
-    return {run: true, reason: 'diff-unavailable-run-all', kinds: ['critical'], files: 0, detail: String(error).slice(0, 180)};
-  }
+export function evaluateCheckout(suite,{eventName=process.env.GITHUB_EVENT_NAME,cwd=process.cwd(),from}={}){
+  if(!Object.hasOwn(SUITE_KINDS,suite))throw Error('Unknown QA suite: '+suite);
+  const full=(reason,detail)=>({run:true,reason,kinds:['critical'],files:0,...(detail?{detail}: {})});
+  const opts={cwd,encoding:'utf8',maxBuffer:4*1024*1024,stdio:['ignore','pipe','pipe']};
+  const git=(...args)=>execFileSync('git',args,opts);
+  try{
+    let paths,base;
+    if(eventName==='pull_request'&&!from){
+      paths=changedPathsFromCheckout(cwd);base=git('rev-parse','HEAD^1').trim();
+    }else if(eventName==='push'&&(from||suite==='operational')&&process.env.GITHUB_REF==='refs/heads/main'){
+      base=from??JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH,'utf8')).before;
+      if(!/^[0-9a-f]{40}$/.test(base)||/^0+$/.test(base))return full('unknown-push-base');
+      git('merge-base','--is-ancestor',base,'HEAD');
+      paths=git('diff','--no-renames','--name-only','-z',base,'HEAD','--').split('\0').filter(Boolean);
+      // --from is only used by publisher AFTER its auto release history gate.
+      if(from)paths=paths.filter(p=>p!=='index.html'&&p!=='version.json'&&!p.startsWith('assets/'));
+    }else return full('non-pr-event-full-qa');
+    if(isQuickUiOnly(paths)){
+      for(const path of paths.filter(p=>quickModules.has(p))){
+        if(!isSafeOrdinaryFeatureChange(path,git('show',base+':'+path),git('show','HEAD:'+path)))
+          return full('quick-ui-source-boundary-rejected');
+      }
+    }
+    return {...decideScope(suite,paths),files:paths.length};
+  }catch(error){return full('diff-unavailable-run-all',String(error).slice(0,180));}
 }
 
 function main() {
-  const [flag, suite] = process.argv.slice(2);
-  if (flag !== '--suite' || !Object.hasOwn(SUITE_KINDS, suite)) {
+  const [flag,suite,fromFlag,from,...extra]=process.argv.slice(2);
+  if(flag!=='--suite'||!Object.hasOwn(SUITE_KINDS,suite)||extra.length||
+     (fromFlag&&(fromFlag!=='--from'||suite!=='verify-full'||!from))) {
     console.error('Usage: node .github/scripts/ci-pr-scope.mjs --suite <' + Object.keys(SUITE_KINDS).join('|') + '>');
     process.exitCode = 2;
     return;
   }
-  const decision = evaluateCheckout(suite);
+  const decision = evaluateCheckout(suite,{from});
   const status = decision.run ? 'RUN' : 'NOT_APPLICABLE';
   console.log(`HOPHDND_QA_SCOPE suite=${suite} status=${status} reason=${decision.reason} kinds=${decision.kinds.join(',')} changed_files=${decision.files}`);
   if (decision.detail) console.warn('Diff unavailable; full suite required: ' + decision.detail);

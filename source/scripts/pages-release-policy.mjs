@@ -188,6 +188,7 @@ const layoutGeometryModules=new Set([
 const ordinaryPresentationModules=new Set([
   ...layoutGeometryModules,
   'source/src/domain/search.ts',
+  'source/src/features/items/ItemSummaryCards.tsx',
   'source/src/features/items/ActiveListFilters.tsx',
   'source/src/features/items/ColumnFilterCell.tsx',
   'source/src/features/items/CompactGroupFilterCell.tsx',
@@ -277,6 +278,10 @@ export function isSafeOrdinaryFeatureChange(path,before,after){
   if(privilegedFeatureApis.test(after)||/^[ \t]*export\s+(?:\*|\{[^}]*\})\s+from\b/m.test(after))return false;
   const oldImports=staticImports(before),newImports=staticImports(after);
   if(oldImports===null||newImports===null)return false;
+  if(path==='source/src/features/items/ItemSummaryCards.tsx')return oldImports===newImports&&
+    after.includes('useSummaryDiagnosticVisibility()')&&
+    after.includes('{showDiagnostics&&<p className="item-summary-unmatched"')&&
+    !/\b(?:useEffect|useLayoutEffect|leaseManager|directStatusCas|onUpdate|savePermissions)\b/.test(after);
   if(layoutGeometryModules.has(path))return oldImports===newImports&&
     !forbiddenPresentationApis.test(after)&&!/\b(?:verifiedAdmin|onWidthsCommit|onUpdate|leaseManager|directStatusCas)\b/.test(after);
   return stripAuditedPresentationImports(path,oldImports)===stripAuditedPresentationImports(path,newImports);

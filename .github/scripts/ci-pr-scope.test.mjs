@@ -4,9 +4,9 @@ import {mkdtempSync, rmSync, writeFileSync, mkdirSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
-import {classifyPath, decideScope, evaluateCheckout, changedPathsFromCheckout, SUITE_KINDS} from './ci-pr-scope.mjs';
+import {classifyPath, decideScope, evaluateCheckout, changedPathsFromCheckout, isQuickUiOnly, SUITE_KINDS} from './ci-pr-scope.mjs';
 
-const expectedSuites = ['excel-schema','original-excel','guest-save','two-browser','list-browser','list-ui-parity','simple-admin','status-cas'];
+const expectedSuites = ['verify-full','operational','excel-schema','original-excel','guest-save','two-browser','list-browser','list-ui-parity','simple-admin','status-cas'];
 test('suite registry is complete and bounded',()=>{
   assert.deepEqual(Object.keys(SUITE_KINDS).sort(), [...expectedSuites].sort());
   assert.throws(()=>decideScope('fake-scope',['source/a.ts']),/Unknown QA suite/);
@@ -28,14 +28,15 @@ test('docs-only changes skip only selected expensive PR suites',()=>{
   const paths=['README.md','source/docs/checkpoints/REVIEW.md'];
   for (const suite of expectedSuites) {
     const d=decideScope(suite,paths);
-    assert.deepEqual({run:d.run, reason:d.reason},{run:false,reason:'not-affected-by-allowlisted-changes'});
+    assert.equal(d.run,false);
+    assert.equal(d.reason,'quick-ui-covered-by-verify');
   }
 });
 
-test('CSS-only lists run UI/admin/guest checks but not Excel/CAS/two-browser',()=>{
+test('CSS-only uses one quick Verify lane plus the separate print regression',()=>{
   const paths=['source/src/features/items/inline-g01-list.css'];
-  for (const suite of ['guest-save','list-browser','list-ui-parity','simple-admin']) assert.equal(decideScope(suite, paths).run,true,suite);
-  for (const suite of ['excel-schema','original-excel','two-browser','status-cas']) assert.equal(decideScope(suite, paths).run,false,suite);
+  assert.equal(isQuickUiOnly(paths),true);
+  for(const suite of expectedSuites)assert.equal(decideScope(suite,paths).run,suite==='list-browser',suite);
 });
 
 test('pure selector/picker geometry needs guest/browser/status, not Excel',()=>{
@@ -143,4 +144,18 @@ test('UI contracts use the matching scoped suites without weakening executable Q
   assert.equal(classifyPath('source/src/features/items/l03-width-geometry.ts'),'presentation');
   assert.equal(classifyPath('source/scripts/pr95-clipboard-print-browser.mjs'),'critical');
   assert.equal(decideScope('status-cas',['source/src/presentation/print-layout.json','source/scripts/pr95-clipboard-print-browser.mjs']).run,true);
+});
+
+test('summary plus approved tests is quick; a mixed unknown file is full',()=>{
+  const paths=['source/src/features/items/ItemSummaryCards.tsx','source/tests/pr95-ui-v2-l1-summary-render.test.tsx','source/AGENTS.md'];
+  assert.equal(isQuickUiOnly(paths),true);
+  for(const suite of expectedSuites)assert.equal(decideScope(suite,paths).run,false,suite);
+  for(const path of ['source/src/features/items/CellPicker.tsx','source/src/domain/item-summary.ts','source/scripts/smoke-pages-browser.mjs','source/firebase/database.spark.rules.json','.github/workflows/publish-pages.yml','source/tests/unknown.test.ts']){
+    assert.equal(isQuickUiOnly([...paths,path]),false,path);
+    for(const suite of expectedSuites)assert.equal(decideScope(suite,[...paths,path]).run,true,suite+': '+path);
+  }
+});
+test('quick path matching rejects traversal, arbitrary QA and unknown modules',()=>{
+  for(const path of ['source/src/../test.css','source/src/data/unknown.ts','source/src/qa/compact-qa-main.tsx','source/scripts/pr95-v5-l2-summary-preview-browser.mjs'])
+    assert.equal(isQuickUiOnly([path]),false,path);
 });
