@@ -4350,6 +4350,7 @@ try{
         barOk:Math.abs(fill.getBoundingClientRect().width-bounds.width*progressPercent/100)<=1,
         headTop:heading.getBoundingClientRect().top,barTop:bounds.top,
         bucketTop:buckets[0].getBoundingClientRect().top,
+        bucketHeights:buckets.map(button=>button.getBoundingClientRect().height),
         height:card.getBoundingClientRect().height,width:card.getBoundingClientRect().width};
     });
     // Owner: compact total is centered ABOVE the three-workflow row.
@@ -4422,14 +4423,32 @@ try{
     selectedSummary:document.querySelector('.list-active-filters [data-active-filter-id=summary]')?.textContent,
     totalLabelBeforeCount:document.querySelector('.item-summary-total-lead h3').getBoundingClientRect().right<=
       document.querySelector('.item-summary-total-count').getBoundingClientRect().left,
-    bucketHeight:document.querySelector('.item-summary-bucket').getBoundingClientRect().height
+    bucketHeights:[...document.querySelectorAll('.item-summary-bucket')].map(button=>button.getBoundingClientRect().height),
+    bucketContentsFit:[...document.querySelectorAll('.item-summary-bucket')].every(button=>{
+      const frame=button.getBoundingClientRect();
+      return [...button.querySelectorAll('span,strong')].every(part=>{
+        const range=document.createRange();range.selectNodeContents(part);
+        const text=range.getBoundingClientRect();
+        return text.left>=frame.left+1&&text.right<=frame.right-1&&
+          text.top>=frame.top+1&&text.bottom<=frame.bottom-1;
+      });
+    })
   })`);
   // Seven active-summary rows, eight source rows: the unified active bar counts
   // all source rows before filters, unlike the historical B00 active-only card.
+  // The 30/11 desktop reference intentionally increases the status tile
+  // minimum from 44px to 74px. Verify all eleven real tiles, content fit and
+  // no geometry jump when the selection outline/check appears; keep exact
+  // filtering/count/order assertions and the separate compact mobile limit.
+  const originalBucketHeights=fourDesktop.stages.flatMap(stage=>stage.bucketHeights);
+  const selectedGeometry=quickSummary.bucketHeights.length===11&&
+    quickSummary.bucketHeights.every((height,index)=>height>=73.5&&height<=90&&
+      Math.abs(height-originalBucketHeights[index])<=1)&&quickSummary.bucketContentsFit;
   if(quickSummary.selected!==1||quickSummary.total!==7||quickSummary.result.replace(/\s/g,'')!=='2/8'||
       quickSummary.selectedSummary!=='Bước tiếp theo'||
-      !quickSummary.totalLabelBeforeCount||quickSummary.bucketHeight<44||quickSummary.bucketHeight>54)
+      !quickSummary.totalLabelBeforeCount||!selectedGeometry)
     throw Error('Summary compact/order/selected-state regression: '+JSON.stringify(quickSummary));
+  console.log('THREE_PROGRESS_CARDS_SELECTED_GEOMETRY_PASS '+JSON.stringify(quickSummary.bucketHeights));
   // Public PR QA: record the actual SELECTED filter on the synthetic 7-row
   // fixture. Mobile layout must not wrap any stage LABEL or spill the cards.
   const selectedDesktopShot=await send('Page.captureScreenshot',{format:'png'});

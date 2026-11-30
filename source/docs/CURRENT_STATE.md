@@ -1,3 +1,9 @@
+## 30/11/2026 — Sửa regression kích thước ba thẻ theo thiết kế mới
+
+CI exact `41164b9c80484984a4d383790105db4588751de5`: 9/10 PASS; TypeScript, unit, Emulator, build và Chromium `THREE_PROGRESS_CARDS_LAYOUT_PASS` đều đạt. Smoke dừng tại kiểm tra cũ giới hạn chiều cao 44–54px dù thiết kế mới đặt 74px trên desktop lớn. Cập nhật kiểm tra cả 11 ô đạt 74–90px, chữ/số nằm trong ô và chiều cao không đổi quá 1px khi chọn lọc; giữ nguyên kiểm tra số hồ sơ, trạng thái lọc, bàn phím, mobile 390px, quyền. Không sửa code sản phẩm, chính sách hay cổng phát hành ở lượt này. Chờ exact CI; owner approval vẫn bắt buộc sau merge.
+
+---
+
 ## 30/11/2026 — Rà soát cổng phát hành ba thẻ tiến độ
 
 PR #265 exact head `90a2f6de8f8c61388a6359d2ec36885093929939`: 9/10 workflow PASS; Verify source dừng tại preflight vì `ItemSummaryCards.tsx` nằm ngoài danh sách đã duyệt, chưa chạy TypeScript/unit/Chrome trong job đó. Thay đổi cấu trúc DOM/aria (không chỉ CSS) cần phát hành có chủ repository duyệt đúng SHA. Phân loại guarded, không tự phê duyệt, không sửa allowlist/workflow/biến, không bỏ kiểm thử. Tích hợp Pages artifact mới `7e1ccd965b02b2817c6b0123c34876f3b65b19f0` (source #264) vào nhánh để QA chạy với baseline đã phát hành. Chỉ merge sau tất cả CI PASS; nếu owner approval chưa có thì không coi là đã phát hành.
