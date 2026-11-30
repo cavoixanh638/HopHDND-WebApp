@@ -1,3 +1,9 @@
+## 30/11/2026 — Rà soát cổng phát hành ba thẻ tiến độ
+
+PR #265 exact head `90a2f6de8f8c61388a6359d2ec36885093929939`: 9/10 workflow PASS; Verify source dừng tại preflight vì `ItemSummaryCards.tsx` nằm ngoài danh sách đã duyệt, chưa chạy TypeScript/unit/Chrome trong job đó. Thay đổi cấu trúc DOM/aria (không chỉ CSS) cần phát hành có chủ repository duyệt đúng SHA. Phân loại guarded, không tự phê duyệt, không sửa allowlist/workflow/biến, không bỏ kiểm thử. Tích hợp Pages artifact mới `7e1ccd965b02b2817c6b0123c34876f3b65b19f0` (source #264) vào nhánh để QA chạy với baseline đã phát hành. Chỉ merge sau tất cả CI PASS; nếu owner approval chưa có thì không coi là đã phát hành.
+
+---
+
 ## 30/11/2026 — Candidate ba thẻ tổng hợp tiến độ
 
 Tiếp nối bản căn chữ nhân sự #264 (đã merge khi 10/10 CI PASS). Giao diện theo ảnh: 3 thẻ đồng đều, tiêu đề + số hoàn thành X/Y, progress cam/xanh, nhóm 4/4/3, footer Admin. Màu high >=90%, low <90%, empty trung tính; chỉ trình bày. Giữ tổng số, nguồn/công thức, lọc, quyền, PDF. Thêm unit và Chrome geometry; chưa xác nhận exact CI. Không sửa release policy, ItemSummaryCards.tsx cần owner release gate.
