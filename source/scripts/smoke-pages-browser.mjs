@@ -991,6 +991,47 @@ try{
     if(!result.ok)throw Error('L04 label/value rail alignment failed '+mode+' '+JSON.stringify(result));
     console.log('L04_STAFF_RAIL_ALIGNMENT_PASS '+mode+' '+JSON.stringify(result));
   };
+  // The outer rails can pass while actual text still starts 8px too far
+  // left in an uneditable room. Measure first text glyphs in the real List.
+  const staffTextRailProbe=String.raw`(()=>{
+    const table=document.querySelector('.item-data-table');
+    if(!table)return {ok:false,error:'No table'};
+    const groups=[...table.querySelectorAll('tbody .compact-pair-lines')].map(group=>{
+      const rows=[...group.children].map(row=>{
+        const value=row.querySelector(':scope > .compact-highlight-member,:scope > .compact-staff-inline-values');
+        if(!value)return null;
+        const picker=value.querySelector('button.cell-picker-trigger');
+        const target=picker?.querySelector('.cell-picker-value-text')??value;
+        const walker=document.createTreeWalker(target,NodeFilter.SHOW_TEXT);
+        let first=null;
+        for(let node=walker.nextNode();node;node=walker.nextNode()){
+          const index=node.textContent.search(/\S/u);
+          if(index<0||node.parentElement?.closest('.cell-history-action,.cell-picker-popover,[role="alert"],[hidden]'))continue;
+          const range=document.createRange();
+          range.setStart(node,index);range.setEnd(node,index+1);
+          const rect=[...range.getClientRects()].find(r=>r.width>0&&r.height>0);
+          if(rect){first=rect.left;break;}
+        }
+        return {field:value.dataset.uiReferencePart??'inline',editable:!!picker,
+          left:first,rail:value.getBoundingClientRect().left,padding:getComputedStyle(value).paddingLeft};
+      }).filter(Boolean);
+      const mixed=rows.some(r=>r.editable)&&rows.some(r=>!r.editable);
+      const points=rows.map(r=>r.left);
+      const complete=points.every(p=>p!==null);
+      const spread=complete?Math.max(...points)-Math.min(...points):null;
+      return {mixed,rows,spread,ok:complete&&spread<=.8};
+    });
+    const mixed=groups.filter(g=>g.mixed);
+    return {ok:mixed.length>0&&mixed.every(g=>g.ok),count:mixed.length,
+      hasReadonlyRoom:mixed.some(g=>g.rows.some(r=>r.field==='room'&&!r.editable)),
+      failures:mixed.filter(g=>!g.ok)};
+  })()`;
+  const verifyStaffTextRails=async(mode)=>{
+    const result=await evaluate(staffTextRailProbe);
+    if(!result.ok||!result.hasReadonlyRoom)
+      throw Error('L04 mixed-access text alignment failed '+mode+' '+JSON.stringify(result));
+    console.log('L04_MIXED_STAFF_TEXT_ALIGNMENT_PASS '+mode+' '+JSON.stringify(result));
+  };
   // Default authenticated guest fixture can legitimately have no staff group.
   // Measure it only when grouped; the explicit guest production-chrome fixture
   // below MUST contain the four real grouped fields and pass on every font size.
@@ -3275,6 +3316,7 @@ try{
   await send('Page.navigate',{url:'http://127.0.0.1:'+port+'/compact-qa/compact-qa.html?edit=1&review-staff=1&clear-qa=1'});
   await eventually("[...document.querySelectorAll('.item-data-table tbody tr:first-child .cell-picker-trigger')].some(x=>x.getAttribute('aria-label')?.includes('Lãnh đạo VP'))",
     'R-V3-01: List VP leader trigger missing');
+  await verifyStaffTextRails('field-granular-list');
   const l2ListGrant=await evaluate(`(()=>{
     const row=document.querySelector('.item-data-table tbody tr:first-child');
     const buttons=[...row?.querySelectorAll('button.cell-picker-trigger')??[]];
@@ -5001,6 +5043,11 @@ try{
     '/compact-qa/compact-qa.html?app-shell=1&dense-chrome=1&production-chrome=1&guest=1&edit=1'});
   await eventually("!!document.querySelector('.list-visual-parity .item-data-table')",'Production guest List did not mount');
   await verifyStaffRails('production-guest-editable');
+  await send('Page.navigate',{url:'http://127.0.0.1:'+port+
+    '/compact-qa/compact-qa.html?app-shell=1&dense-chrome=1&production-chrome=1&guest=1&edit=1&clear-qa=1'});
+  await eventually("!!document.querySelector('.list-visual-parity .compact-pair-lines [data-ui-reference-part=ubndLeader] button.cell-picker-trigger') && !!document.querySelector('.list-visual-parity .compact-pair-lines [data-ui-reference-part=room]')",
+    'Mixed-access production guest fixture did not mount');
+  await verifyStaffTextRails('production-guest-mixed');
   await send('Page.navigate',{url:'http://127.0.0.1:'+port+
     '/compact-qa/compact-qa.html?app-shell=1&dense-chrome=1&production-chrome=1&guest=1'});
   await eventually("!!document.querySelector('.list-visual-parity .item-data-table tbody .compact-pair-lines')",

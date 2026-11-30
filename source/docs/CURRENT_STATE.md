@@ -1,3 +1,9 @@
+## 30/11/2026 — Candidate L04 căn lề chữ theo quyền chỉnh sửa
+
+Baseline đã phát hành source `26049ce9d6bacff1c13ff36d31d5b8cde24cb270`, Pages `864afa30dd91ce2e49a57a81ae377d92fb85bfd8`. CSS cân bằng khoảng đệm trái của dropdown và giá trị chỉ xem trong cùng nhóm; nhóm thuần chỉ xem không thêm khoảng đệm. Thêm Chrome regression đo chữ thực ở List quyền hỗn hợp và production guest. Chờ exact CI và Pages. Không đổi PDF, dữ liệu, phân quyền.
+
+---
+
 ## 29/11/2026 — Candidate UI viết tắt PCT TT
 
 Tách riêng sửa helper abbreviateLeaderName từ yêu cầu tại #262: giữ chức danh PCT TT, chỉ rút phần họ tên; nhận diện PCTTT trong chế độ viết tắt, giữ nguồn nguyên vẹn. Không gồm luồng sửa dữ liệu Firebase của #262. Kiểm thử unit bổ sung, giữ full QA hiện hành. Chưa xác nhận exact CI hoặc phát hành.

@@ -1,3 +1,10 @@
+## CHỈ THỊ 30/11/2026 — L04 CĂN CHỮ Ô CHỈ XEM VỚI CHỮ TRONG DROPDOWN
+
+- Căn mép bắt đầu nội dung Phòng/CV/UBND/VP chỉ xem với ký tự đầu bên trong dropdown trong cùng nhóm, không căn theo viền ngoài dropdown. Áp dụng cho mọi nhóm nhân sự hỗn hợp quyền trong List và popup; giữ nguyên nhóm chỉ xem hoàn toàn, rail nhãn và lựa chọn ẩn nhãn. CV + Phòng cùng dòng chỉ cộng lề một lần. Dùng CSS và cùng token padding/border hiện có, giữ quyền trường, giá trị, bố cục PDF và chính sách phát hành.
+- Chromium đo vị trí chữ thật qua Range ở fixture cấp quyền riêng UBND/VP, Phòng chỉ xem, cả List và giao diện khách production. Giữ toàn bộ QA hiện hành, không thay Firebase hoặc Excel.
+
+---
+
 ## CHỈ THỊ 29/11/2026 — GIỮ NGUYÊN CHỨC DANH PCT TT KHI VIẾT TẮT
 
 - PCT TT = Phó Chủ tịch Thường trực: cả hai từ thuộc chức danh, phải giữ nguyên. Viết tắt chỉ phần họ tên: PCT TT N.M.An; PCT T.V.Bình. Dạng PCTTT cũ được trình bày thành PCT TT trong chế độ viết tắt, không ghi vào dữ liệu. Không suy diễn PCTT hay thay các chức danh khác. Áp dụng qua helper abbreviateLeaderName dùng chung trong cột gộp và cột riêng.

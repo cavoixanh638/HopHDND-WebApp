@@ -622,6 +622,29 @@
 }
 .compact-pair-lines .compact-part{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
 .compact-pair-lines .compact-part .cell-picker-trigger{min-height:26px;padding:4px 7px;font-size:11px}
+/* L04 mixed access: align actual text, not just the outer value rail.
+ * Share the existing picker padding with text-only siblings. An entirely
+ * read-only group stays flush; inline CV + room receives the inset only once.
+ * 1.5px is the existing border; Chromium rounds it to 1px at DPR 1. */
+:is(.item-data-table,.report-detail-grid) tbody td .compact-pair-lines{
+  --hdnd-staff-picker-padding:7px;
+  --hdnd-staff-text-inset:calc(var(--hdnd-staff-picker-padding) + 1.5px);
+}
+.report-detail-grid tbody td .compact-pair-lines{--hdnd-staff-picker-padding:9px}
+:is(.item-data-table,.report-detail-grid) tbody td[data-col-key] .compact-pair-lines
+  [data-ui-reference-part] button.cell-picker-trigger{
+  padding-inline-start:var(--hdnd-staff-picker-padding)!important;
+  margin-inline:0!important;justify-content:flex-start!important;text-align:left!important;
+}
+:is(.item-data-table,.report-detail-grid) tbody td[data-col-key] .compact-pair-lines
+  [data-ui-reference-part] .cell-picker-value-text{text-align:left}
+:is(.item-data-table,.report-detail-grid) tbody td .compact-pair-lines:has(button.cell-picker-trigger)
+  > div > .compact-highlight-member:not(:has(button.cell-picker-trigger,input,textarea)),
+:is(.item-data-table,.report-detail-grid) tbody td .compact-pair-lines:has(button.cell-picker-trigger)
+  > div > .compact-staff-inline-values:not(:has(> :first-child:is(button,input,textarea),> :first-child :is(button.cell-picker-trigger,input,textarea))){
+  box-sizing:border-box;
+  padding-inline-start:var(--hdnd-staff-text-inset);
+}
 .compact-pair-lines .cell-history-action,.compact-type-suffix .cell-history-action{
   position:static!important;transform:none!important;flex:none}
 @media(max-width:650px){.compact-columns-options{left:0;right:auto}}
