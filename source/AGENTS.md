@@ -1,3 +1,10 @@
+## CHỈ THỊ 30/11/2026 — BA THẺ TIẾN ĐỘ THEO ẢNH THAM CHIẾU
+
+- Ba thẻ Trình Thành ủy, Trình HĐND xây dựng NQ, Trình HĐND ban hành NQ rộng/cao đồng đều trên desktop, viền nhạt góc bo. Tiêu đề căn giữa, cùng dòng “hoàn thành X/Y nội dung”; không có % hiển thị riêng, vẫn giữ aria progressbar. Thanh tiến độ theo số liệu hiện tại; màu cam dưới 90%, xanh từ 90% (ngưỡng màu thuần trình bày), xám khi không có hồ sơ. Các ô trạng thái giữ đúng 4/4/3, nhãn phía trên, số lớn bên dưới, màu ngữ nghĩa/user palette, có lọc click/bàn phím như cũ. Footer chưa chuẩn hóa/ngoài nhóm vẫn chỉ Admin. Giữ thẻ Tổng số nội dung, filter và mọi mẫu lưu. Mobile xếp dọc, nhóm bốn có thể xuống 2x2.
+- Chỉ sửa render/CSS/kiểm thử UI; không hardcode số liệu trong ảnh, không đổi công thức, scope báo cáo, quyền, nguồn, PDF, Firebase, Excel, release policy. Chromium kiểm tra kích thước, vị trí thanh/nhóm, tiến độ và responsive; unit kiểm đếm số/aria/tone. ItemSummaryCards.tsx nằm ngoài allowlist hiện hành: tôn trọng owner gate, không mở rộng policy để phát hành.
+
+---
+
 ## CHỈ THỊ 30/11/2026 — L04 CĂN CHỮ Ô CHỈ XEM VỚI CHỮ TRONG DROPDOWN
 
 - Căn mép bắt đầu nội dung Phòng/CV/UBND/VP chỉ xem với ký tự đầu bên trong dropdown trong cùng nhóm, không căn theo viền ngoài dropdown. Áp dụng cho mọi nhóm nhân sự hỗn hợp quyền trong List và popup; giữ nguyên nhóm chỉ xem hoàn toàn, rail nhãn và lựa chọn ẩn nhãn. CV + Phòng cùng dòng chỉ cộng lề một lần. Dùng CSS và cùng token padding/border hiện có, giữ quyền trường, giá trị, bố cục PDF và chính sách phát hành.

@@ -4333,9 +4333,24 @@ try{
         const text=range.getBoundingClientRect(),frame=button.getBoundingClientRect();
         return text.left>=frame.left+1&&text.right<=frame.right-1;
       });
+      const heading=card.querySelector('.item-summary-card-head');
+      const fraction=heading.querySelector('.item-summary-fraction');
+      const progress=card.querySelector('[role=progressbar]');
+      const fractionMatch=fraction?.textContent.trim().match(/^hoàn thành (\d+)\/(\d+) nội dung$/);
+      const expectedTone=fractionMatch?(Number(fractionMatch[2])===0?'empty':
+        Number(fractionMatch[1])/Number(fractionMatch[2])>=.9?'high':'low'):null;
+      const fill=progress.firstElementChild;
+      const progressPercent=Number(progress.getAttribute('aria-valuenow'));
+      const bounds=progress.getBoundingClientRect();
       return {key:k,status:buckets.length,rows,labelsFit,
-        percent:card.querySelector('[role=progressbar]').getAttribute('aria-valuenow'),
-        width:card.getBoundingClientRect().width};
+        fraction:fraction?.textContent,percent:progressPercent,
+        fractionOk:!!fractionMatch&&card.dataset.completionTone===expectedTone&&
+          !card.querySelector('.item-summary-percent')&&
+          progress.getAttribute('aria-valuetext')?.includes(fractionMatch[1]+'/'+fractionMatch[2]),
+        barOk:Math.abs(fill.getBoundingClientRect().width-bounds.width*progressPercent/100)<=1,
+        headTop:heading.getBoundingClientRect().top,barTop:bounds.top,
+        bucketTop:buckets[0].getBoundingClientRect().top,
+        height:card.getBoundingClientRect().height,width:card.getBoundingClientRect().width};
     });
     // Owner: compact total is centered ABOVE the three-workflow row.
     return {ok:cards.length===4&&totalBounds.width>0&&totalBounds.width<summary.width*.75&&
@@ -4343,12 +4358,13 @@ try{
       cards[0].scrollWidth<=cards[0].clientWidth+1&&
       totalBounds.bottom<workflowBounds[0].top&&workflowBounds.every(r=>
         Math.abs(r.top-workflowBounds[0].top)<2)&&
-      // R-V3-04: the Build label is longer, so its deliberate 1.15fr track
-      // must fit without clipping. Preserve the balanced Party/Council widths.
-      Math.abs(workflowBounds[0].width-workflowBounds[2].width)<2&&
-      Math.abs(workflowBounds[1].width/workflowBounds[0].width-1.15)<.02&&
+      // New owner reference: equally sized cards and aligned content rows.
+      workflowBounds.every(r=>Math.abs(r.width-workflowBounds[0].width)<2&&
+        Math.abs(r.height-workflowBounds[0].height)<2)&&
       stages.every((stage,index)=>JSON.stringify(stage.rows)===
-        JSON.stringify(index===2?[3]:[4])&&stage.labelsFit)&&
+        JSON.stringify(index===2?[3]:[4])&&stage.labelsFit&&stage.fractionOk&&stage.barOk)&&
+      stages.every(s=>Math.abs(s.barTop-stages[0].barTop)<2&&
+        Math.abs(s.bucketTop-stages[0].bucketTop)<2)&&
       summary.bottom<table.top&&Math.abs(summary.width-region.width)<2&&
       headings.some(x=>x.includes('Hồ sơ tùy chỉnh'))&&
       headings.some(x=>x.includes('Ba khâu tùy chỉnh'))&&
@@ -4358,7 +4374,8 @@ try{
       total,qppl,hc,bc,classified,kindButtons,regionWidth:region.width,summaryWidth:summary.width,
       summaryBottom:summary.bottom,tableTop:table.top,headings,stages};
   })()`);
-  if(!fourDesktop.ok)throw Error('Lượt 018 four-card/heading desktop geometry: '+JSON.stringify(fourDesktop));
+  if(!fourDesktop.ok)throw Error('Equal workflow cards/heading/progress desktop geometry: '+JSON.stringify(fourDesktop));
+  console.log('THREE_PROGRESS_CARDS_LAYOUT_PASS '+JSON.stringify(fourDesktop.stages));
   const fourDesktopShot=await send('Page.captureScreenshot',{format:'png'});
   writeFileSync('hophdnd-l018-four-cards-desktop.png',Buffer.from(fourDesktopShot.data,'base64'));
   const pr95List=await evaluate(`(()=>{

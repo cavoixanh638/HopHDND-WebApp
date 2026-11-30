@@ -962,11 +962,7 @@
    All summaries use the SAME filtered source as the ItemList body. */
 .item-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
   gap:10px;width:100%;max-width:100%;box-sizing:border-box;margin:6px 0 14px}
-/* Give the Build card a little more room for the full "Đã trình, chờ QĐ"
-   label at large desktop widths; neither status text nor counts are shortened. */
-@media(min-width:1380px){
- .item-summary-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr)}
-}
+/* Equal-width workflow cards; long status labels may wrap without clipping. */
 .item-summary-card{--summary-accent:#789588;display:flex;flex-direction:column;min-width:0;
   container-type:inline-size;
   box-sizing:border-box;padding:10px 6px 8px;background:#fff;
@@ -1929,13 +1925,12 @@
 .item-list-card>.item-data-region{line-height:1.42}
 .item-list-card .compact-content-line,
 .item-list-card .content-button{line-height:1.44}
-/* C01-C03 centered title and greener completion percentage. */
+/* C01-C03 completion is now an inline count in the centered heading. */
 .item-summary-card-head{
   align-items:center;justify-content:center;flex-wrap:wrap;
   gap:6px;text-align:center;min-height:26px;
 }
-.item-summary-card-head h3{line-height:1.25}
-.item-summary-percent{font-size:20px;line-height:1.1;color:#15864d}
+.item-summary-card-head h3{line-height:1.4}
 /* L01 content now matches the Note column's middle vertical alignment. */
 .item-data-table tbody td[data-col-key="content"],
 .item-data-table tbody td.compact-merged-cell[data-col-key="content"]{
@@ -1960,8 +1955,80 @@
   font-size:38px;line-height:1;font-weight:800;
   color:#087553;letter-spacing:-.025em;
 }
-.item-summary-percent{
-  font-size:24px;line-height:1;font-weight:800;color:#15864d;
+/* Three progress cards — approved 30/11 visual reference.
+ * Leave the compact Total ribbon, live filter buttons and user palette intact.
+ * The heading uses source counts; hue is a purely visual threshold. */
+.item-summary-grid{gap:14px}
+.item-summary-grid>.item-summary-card:not(.item-summary-total){
+  --summary-completion-color:#b45309;
+  --summary-progress-fill:linear-gradient(90deg,#f59e0b,#d97706);
+  gap:10px;padding:14px 16px;
+  border:1px solid #dce5ef;border-radius:14px;
+  box-shadow:0 2px 8px #3341550d;
+}
+.item-summary-grid>.item-summary-card[data-completion-tone="high"]{
+  --summary-completion-color:#15803d;
+  --summary-progress-fill:linear-gradient(90deg,#22c55e,#15803d);
+}
+.item-summary-grid>.item-summary-card[data-completion-tone="empty"]{
+  --summary-completion-color:#64748b;
+  --summary-progress-fill:#94a3b8;
+}
+.item-summary-grid>.item-summary-card:not(.item-summary-total) .item-summary-card-head{
+  flex:none;min-height:32px;gap:4px;
+}
+.item-summary-grid>.item-summary-card:not(.item-summary-total) .item-summary-card-head h3{
+  font-size:clamp(13px,3.1cqi,16px);line-height:1.45;font-weight:750;color:#0f172a;
+}
+.item-summary-grid .item-summary-card-head .item-summary-fraction{
+  margin:0;font-size:inherit;font-weight:500;color:#475569;
+}
+.item-summary-grid .item-summary-card-head .item-summary-fraction strong{
+  font-size:1.38em;font-weight:800;white-space:nowrap;
+  font-variant-numeric:tabular-nums;color:var(--summary-completion-color);
+}
+.item-summary-grid>.item-summary-card:not(.item-summary-total) .item-summary-progress{
+  flex:none;height:8px;margin:0;border-radius:999px;background:#e2e8f0;
+}
+.item-summary-grid>.item-summary-card:not(.item-summary-total) .item-summary-progress span{
+  background:var(--summary-progress-fill);
+}
+.item-summary-grid>.item-summary-card:not(.item-summary-total) .item-summary-buckets{
+  flex:1 1 auto;align-content:stretch;grid-auto-rows:1fr;gap:8px;margin:0;
+}
+.item-summary-grid>.item-summary-card:not(.item-summary-total) .item-summary-bucket{
+  justify-content:center;gap:5px;min-height:65px;padding:7px 4px;
+  border-radius:10px;font-size:clamp(11px,2.7cqi,13px);
+}
+.item-summary-grid>.item-summary-card:not(.item-summary-total) .item-summary-bucket span{
+  display:block;white-space:normal;overflow-wrap:break-word;min-height:0;
+}
+.item-summary-grid>.item-summary-card:not(.item-summary-total) .item-summary-bucket strong{
+  font-size:clamp(18px,4.7cqi,24px);line-height:1.05;
+}
+.item-summary-grid>.item-summary-card:not(.item-summary-total) .item-summary-bucket-next{
+  background:#eff6ff;color:#1d4ed8;border-color:#d5e4ff;
+}
+.item-summary-grid>.item-summary-card:not(.item-summary-total) .item-summary-unmatched{
+  flex:none;margin:0;padding:8px 10px;border:1px solid #f7deb0;
+  border-radius:8px;background:#fff8eb;color:#92400e;font-size:12px;
+}
+@media(min-width:1380px){
+  .item-summary-grid>.item-summary-card:not(.item-summary-total){padding:16px 18px;gap:12px}
+  .item-summary-grid>.item-summary-card:not(.item-summary-total) .item-summary-bucket{min-height:74px}
+}
+@container(max-width:380px){
+  .item-summary-grid>.item-summary-card:not(.item-summary-total) .item-summary-bucket{
+    min-height:44px;gap:3px;padding:4px 3px;font-size:11px;
+  }
+  .item-summary-grid>.item-summary-card:not(.item-summary-total) .item-summary-bucket strong{font-size:18px}
+}
+@media(max-width:560px){
+  .item-summary-grid>.item-summary-card:not(.item-summary-total){padding:10px 11px;gap:8px}
+  .item-summary-grid>.item-summary-card:not(.item-summary-total) .item-summary-bucket{
+    min-height:44px;gap:3px;padding:4px 3px;font-size:11px;
+  }
+  .item-summary-grid>.item-summary-card:not(.item-summary-total) .item-summary-bucket strong{font-size:18px}
 }
 
 

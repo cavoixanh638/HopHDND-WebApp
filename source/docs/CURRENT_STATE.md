@@ -1,3 +1,9 @@
+## 30/11/2026 — Candidate ba thẻ tổng hợp tiến độ
+
+Tiếp nối bản căn chữ nhân sự #264 (đã merge khi 10/10 CI PASS). Giao diện theo ảnh: 3 thẻ đồng đều, tiêu đề + số hoàn thành X/Y, progress cam/xanh, nhóm 4/4/3, footer Admin. Màu high >=90%, low <90%, empty trung tính; chỉ trình bày. Giữ tổng số, nguồn/công thức, lọc, quyền, PDF. Thêm unit và Chrome geometry; chưa xác nhận exact CI. Không sửa release policy, ItemSummaryCards.tsx cần owner release gate.
+
+---
+
 ## 30/11/2026 — Candidate L04 căn lề chữ theo quyền chỉnh sửa
 
 Baseline đã phát hành source `26049ce9d6bacff1c13ff36d31d5b8cde24cb270`, Pages `864afa30dd91ce2e49a57a81ae377d92fb85bfd8`. CSS cân bằng khoảng đệm trái của dropdown và giá trị chỉ xem trong cùng nhóm; nhóm thuần chỉ xem không thêm khoảng đệm. Thêm Chrome regression đo chữ thực ở List quyền hỗn hợp và production guest. Chờ exact CI và Pages. Không đổi PDF, dữ liệu, phân quyền.
