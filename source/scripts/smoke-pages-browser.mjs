@@ -4336,7 +4336,7 @@ try{
       const heading=card.querySelector('.item-summary-card-head');
       const fraction=heading.querySelector('.item-summary-fraction');
       const progress=card.querySelector('[role=progressbar]');
-      const fractionMatch=fraction?.textContent.trim().match(/^hoàn thành (\d+)\/(\d+) nội dung$/);
+      const fractionMatch=fraction?.textContent.trim().match(/^hoàn thành ([0-9]+)[/]([0-9]+) nội dung$/);
       const expectedTone=fractionMatch?(Number(fractionMatch[2])===0?'empty':
         Number(fractionMatch[1])/Number(fractionMatch[2])>=.9?'high':'low'):null;
       const fill=progress.firstElementChild;
