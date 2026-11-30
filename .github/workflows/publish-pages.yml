@@ -79,26 +79,38 @@ jobs:
           node-version: "24"
           cache: npm
           cache-dependency-path: source/package-lock.json
+      - name: Select quick UI publishing QA (auto history only)
+        id: qa_scope
+        if: needs.release-gate.outputs.policy_mode == 'auto'
+        working-directory: .
+        env:
+          RELEASE_BASELINE: ${{ needs.release-gate.outputs.baseline_sha }}
+        run: node .github/scripts/ci-pr-scope.mjs --suite verify-full --from "$RELEASE_BASELINE"
       - uses: actions/setup-java@v4
+        if: steps.qa_scope.outputs.run != 'false'
         with:
           distribution: temurin
           java-version: '21'
       - name: Install dependencies
         run: npm ci
       - name: Install locked local parent-operator dependencies for Spark Emulator tests
+        if: steps.qa_scope.outputs.run != 'false'
         run: npm ci --prefix parent-commit-service --no-audit --no-fund
       - name: Typecheck
         run: npm run typecheck
       - name: Unit tests
         run: npm test
-      # Auto UI releases must pass the same real Chrome dropdown interaction
-      # checks as PR QA, not just a TypeScript/CSS build.
-      - name: Real Chromium UI smoke, layout draft Save/Cancel and dropdown QA (synthetic)
+      - name: Build isolated real UI QA fixture
+        run: npm run build:compact:qa
+      - name: Real Chromium full smoke for core/unknown or owner-approved migration
+        if: steps.qa_scope.outputs.run != 'false'
+        run: node scripts/smoke-pages-browser.mjs
+      - name: Real Chromium quick dropdown and summary checks (all releases)
         run: |
-          npm run build:compact:qa
-          node scripts/smoke-pages-browser.mjs
           node scripts/pr95-v5-l1-dropdown-browser.mjs
+          node scripts/pr95-v5-l2-summary-preview-browser.mjs
       - name: Firebase Spark Auth/RTDB Emulator tests (no Cloud Functions)
+        if: steps.qa_scope.outputs.run != 'false'
         run: npm run test:spark
       - name: Check documentation
         run: npm run docs:check
@@ -125,7 +137,7 @@ jobs:
           npm run rules:spark
           git diff --exit-code -- firebase/database.spark.rules.json
       - name: Auth/RTDB security acceptance before enabled direct status build
-        if: steps.status_cas.outputs.status_cas == 'true'
+        if: ${{ steps.status_cas.outputs.status_cas == 'true' && steps.qa_scope.outputs.run != 'false' }}
         env:
           VITE_FIREBASE_WRITE_MODE: spark
           VITE_FIREBASE_STATUS_CAS: 'true'

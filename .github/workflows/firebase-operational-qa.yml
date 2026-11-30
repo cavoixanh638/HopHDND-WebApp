@@ -44,22 +44,33 @@ jobs:
         working-directory: source
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select operational scope
+        id: qa_scope
+        run: node ../.github/scripts/ci-pr-scope.mjs --suite operational
       - uses: actions/setup-node@v4
+        if: steps.qa_scope.outputs.run != 'false'
         with:
           node-version: "24"
           cache: npm
           cache-dependency-path: source/package-lock.json
       - uses: actions/setup-java@v4
+        if: steps.qa_scope.outputs.run != 'false'
         with:
           distribution: temurin
           java-version: "21"
       - name: Install locked dependencies
+        if: steps.qa_scope.outputs.run != 'false'
         run: npm ci
       - name: Install locked local Functions dependencies (emulator only)
+        if: steps.qa_scope.outputs.run != 'false'
         run: |
           npm ci --prefix cell-edit-service --no-audit --no-fund
           npm ci --prefix parent-commit-service --no-audit --no-fund
       - name: Assert QA cannot run outside emulators
+        if: steps.qa_scope.outputs.run != 'false'
         run: |
           node --check scripts/firebase-functional-qa.mjs
           node --check scripts/firebase-qa-report.mjs
@@ -68,9 +79,10 @@ jobs:
             exit 1
           fi
       - name: Run full functional security matrix in isolated Auth + Database Emulator
+        if: steps.qa_scope.outputs.run != 'false'
         run: npm run qa:firebase
       - name: Keep human-readable and machine-readable test evidence, even on failure
-        if: always()
+        if: ${{ always() && steps.qa_scope.outputs.run != 'false' }}
         uses: actions/upload-artifact@v4
         with:
           name: hophdnd-firebase-functional-qa

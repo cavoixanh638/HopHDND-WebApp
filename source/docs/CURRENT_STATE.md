@@ -1,3 +1,27 @@
+## 30/11/2026 — Candidate tối giản CI, tích hợp #265
+
+Head trước migration 7359a17efdd7e8230e7e5314b361772f38c9040a: 9/10 workflow PASS, 1208 unit PASS; desktop geometry/selected PASS, mobile fail vì kiểm thử cũ cấm nhãn hai dòng. Sửa đo <=2 dòng và <=72px, fit. Một nguồn phân loại quick UI: CSS, summary renderer, geometry đã duyệt và test tương ứng. Verify source quick = typecheck/unit/build/Chromium, A4 riêng cho CSS, các suite khác NOT_APPLICABLE; operational push cũng chọn phạm vi. Publisher auto quick giữ guard Rules/SHA/build/assets và focused Chrome, không lặp full Emulator. Unknown/auth/data/permissions/parser/policy/workflow/test runner vẫn full. Migration cần owner approval một lần, chưa xác nhận CI/deploy. Không đổi Rules, dữ liệu, quyền, billing, biến.
+
+---
+
+## 30/11/2026 — Sửa regression kích thước ba thẻ theo thiết kế mới
+
+CI exact `41164b9c80484984a4d383790105db4588751de5`: 9/10 PASS; TypeScript, unit, Emulator, build và Chromium `THREE_PROGRESS_CARDS_LAYOUT_PASS` đều đạt. Smoke dừng tại kiểm tra cũ giới hạn chiều cao 44–54px dù thiết kế mới đặt 74px trên desktop lớn. Cập nhật kiểm tra cả 11 ô đạt 74–90px, chữ/số nằm trong ô và chiều cao không đổi quá 1px khi chọn lọc; giữ nguyên kiểm tra số hồ sơ, trạng thái lọc, bàn phím, mobile 390px, quyền. Không sửa code sản phẩm, chính sách hay cổng phát hành ở lượt này. Chờ exact CI; owner approval vẫn bắt buộc sau merge.
+
+---
+
+## 30/11/2026 — Rà soát cổng phát hành ba thẻ tiến độ
+
+PR #265 exact head `90a2f6de8f8c61388a6359d2ec36885093929939`: 9/10 workflow PASS; Verify source dừng tại preflight vì `ItemSummaryCards.tsx` nằm ngoài danh sách đã duyệt, chưa chạy TypeScript/unit/Chrome trong job đó. Thay đổi cấu trúc DOM/aria (không chỉ CSS) cần phát hành có chủ repository duyệt đúng SHA. Phân loại guarded, không tự phê duyệt, không sửa allowlist/workflow/biến, không bỏ kiểm thử. Tích hợp Pages artifact mới `7e1ccd965b02b2817c6b0123c34876f3b65b19f0` (source #264) vào nhánh để QA chạy với baseline đã phát hành. Chỉ merge sau tất cả CI PASS; nếu owner approval chưa có thì không coi là đã phát hành.
+
+---
+
+## 30/11/2026 — Candidate ba thẻ tổng hợp tiến độ
+
+Tiếp nối bản căn chữ nhân sự #264 (đã merge khi 10/10 CI PASS). Giao diện theo ảnh: 3 thẻ đồng đều, tiêu đề + số hoàn thành X/Y, progress cam/xanh, nhóm 4/4/3, footer Admin. Màu high >=90%, low <90%, empty trung tính; chỉ trình bày. Giữ tổng số, nguồn/công thức, lọc, quyền, PDF. Thêm unit và Chrome geometry; chưa xác nhận exact CI. Không sửa release policy, ItemSummaryCards.tsx cần owner release gate.
+
+---
+
 ## 30/11/2026 — Candidate L04 căn lề chữ theo quyền chỉnh sửa
 
 Baseline đã phát hành source `26049ce9d6bacff1c13ff36d31d5b8cde24cb270`, Pages `864afa30dd91ce2e49a57a81ae377d92fb85bfd8`. CSS cân bằng khoảng đệm trái của dropdown và giá trị chỉ xem trong cùng nhóm; nhóm thuần chỉ xem không thêm khoảng đệm. Thêm Chrome regression đo chữ thực ở List quyền hỗn hợp và production guest. Chờ exact CI và Pages. Không đổi PDF, dữ liệu, phân quyền.

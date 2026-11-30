@@ -584,3 +584,19 @@ test('premerge source CI predicts the actual historical release mode, not just c
   assert.ok(flow.includes('--baseline "$PR_BASE" --head "$GITHUB_SHA" --print-mode'));
   assert.ok(flow.includes('if [ "$PR_MODE" = auto ]; then REQUIRE_AUTO=true; fi'));
 });
+
+test('read-only summary renderer may auto publish; changed imports, diagnostic gate and privileged APIs hold',()=>{
+  const path='source/src/features/items/ItemSummaryCards.tsx';
+  const before=readFileSync(new URL('../src/features/items/ItemSummaryCards.tsx',import.meta.url),'utf8');
+  const after=before.replace('hoàn thành','đã hoàn thành');
+  assert.equal(isSafeOrdinaryFeatureChange(path,before,after),true);
+  const change=a=>commit(head,[path],{sourceChanges:{[path]:{before,after:a}}});
+  assert.equal(decide([change(after)]).mode,'auto');
+  for(const bad of [
+    after.replace('{showDiagnostics&&<p className="item-summary-unmatched"','{true&&<p className="item-summary-unmatched"'),
+    after+"\nimport {secret} from '../../data/unknown';\n",
+    after+"\nfetch('https://example.invalid');",
+    after+"\nlocalStorage.setItem('x','y');",
+  ])assert.equal(decide([change(bad)]).mode,'hold');
+  assert.equal(decide([change(after),commit(head,['.github/scripts/ci-pr-scope.mjs'])]).mode,'hold');
+});

@@ -4333,9 +4333,25 @@ try{
         const text=range.getBoundingClientRect(),frame=button.getBoundingClientRect();
         return text.left>=frame.left+1&&text.right<=frame.right-1;
       });
+      const heading=card.querySelector('.item-summary-card-head');
+      const fraction=heading.querySelector('.item-summary-fraction');
+      const progress=card.querySelector('[role=progressbar]');
+      const fractionMatch=fraction?.textContent.trim().match(/^hoàn thành ([0-9]+)[/]([0-9]+) nội dung$/);
+      const expectedTone=fractionMatch?(Number(fractionMatch[2])===0?'empty':
+        Number(fractionMatch[1])/Number(fractionMatch[2])>=.9?'high':'low'):null;
+      const fill=progress.firstElementChild;
+      const progressPercent=Number(progress.getAttribute('aria-valuenow'));
+      const bounds=progress.getBoundingClientRect();
       return {key:k,status:buckets.length,rows,labelsFit,
-        percent:card.querySelector('[role=progressbar]').getAttribute('aria-valuenow'),
-        width:card.getBoundingClientRect().width};
+        fraction:fraction?.textContent,percent:progressPercent,
+        fractionOk:!!fractionMatch&&card.dataset.completionTone===expectedTone&&
+          !card.querySelector('.item-summary-percent')&&
+          progress.getAttribute('aria-valuetext')?.includes(fractionMatch[1]+'/'+fractionMatch[2]),
+        barOk:Math.abs(fill.getBoundingClientRect().width-bounds.width*progressPercent/100)<=1,
+        headTop:heading.getBoundingClientRect().top,barTop:bounds.top,
+        bucketTop:buckets[0].getBoundingClientRect().top,
+        bucketHeights:buckets.map(button=>button.getBoundingClientRect().height),
+        height:card.getBoundingClientRect().height,width:card.getBoundingClientRect().width};
     });
     // Owner: compact total is centered ABOVE the three-workflow row.
     return {ok:cards.length===4&&totalBounds.width>0&&totalBounds.width<summary.width*.75&&
@@ -4343,12 +4359,13 @@ try{
       cards[0].scrollWidth<=cards[0].clientWidth+1&&
       totalBounds.bottom<workflowBounds[0].top&&workflowBounds.every(r=>
         Math.abs(r.top-workflowBounds[0].top)<2)&&
-      // R-V3-04: the Build label is longer, so its deliberate 1.15fr track
-      // must fit without clipping. Preserve the balanced Party/Council widths.
-      Math.abs(workflowBounds[0].width-workflowBounds[2].width)<2&&
-      Math.abs(workflowBounds[1].width/workflowBounds[0].width-1.15)<.02&&
+      // New owner reference: equally sized cards and aligned content rows.
+      workflowBounds.every(r=>Math.abs(r.width-workflowBounds[0].width)<2&&
+        Math.abs(r.height-workflowBounds[0].height)<2)&&
       stages.every((stage,index)=>JSON.stringify(stage.rows)===
-        JSON.stringify(index===2?[3]:[4])&&stage.labelsFit)&&
+        JSON.stringify(index===2?[3]:[4])&&stage.labelsFit&&stage.fractionOk&&stage.barOk)&&
+      stages.every(s=>Math.abs(s.barTop-stages[0].barTop)<2&&
+        Math.abs(s.bucketTop-stages[0].bucketTop)<2)&&
       summary.bottom<table.top&&Math.abs(summary.width-region.width)<2&&
       headings.some(x=>x.includes('Hồ sơ tùy chỉnh'))&&
       headings.some(x=>x.includes('Ba khâu tùy chỉnh'))&&
@@ -4358,7 +4375,8 @@ try{
       total,qppl,hc,bc,classified,kindButtons,regionWidth:region.width,summaryWidth:summary.width,
       summaryBottom:summary.bottom,tableTop:table.top,headings,stages};
   })()`);
-  if(!fourDesktop.ok)throw Error('Lượt 018 four-card/heading desktop geometry: '+JSON.stringify(fourDesktop));
+  if(!fourDesktop.ok)throw Error('Equal workflow cards/heading/progress desktop geometry: '+JSON.stringify(fourDesktop));
+  console.log('THREE_PROGRESS_CARDS_LAYOUT_PASS '+JSON.stringify(fourDesktop.stages));
   const fourDesktopShot=await send('Page.captureScreenshot',{format:'png'});
   writeFileSync('hophdnd-l018-four-cards-desktop.png',Buffer.from(fourDesktopShot.data,'base64'));
   const pr95List=await evaluate(`(()=>{
@@ -4405,16 +4423,34 @@ try{
     selectedSummary:document.querySelector('.list-active-filters [data-active-filter-id=summary]')?.textContent,
     totalLabelBeforeCount:document.querySelector('.item-summary-total-lead h3').getBoundingClientRect().right<=
       document.querySelector('.item-summary-total-count').getBoundingClientRect().left,
-    bucketHeight:document.querySelector('.item-summary-bucket').getBoundingClientRect().height
+    bucketHeights:[...document.querySelectorAll('.item-summary-bucket')].map(button=>button.getBoundingClientRect().height),
+    bucketContentsFit:[...document.querySelectorAll('.item-summary-bucket')].every(button=>{
+      const frame=button.getBoundingClientRect();
+      return [...button.querySelectorAll('span,strong')].every(part=>{
+        const range=document.createRange();range.selectNodeContents(part);
+        const text=range.getBoundingClientRect();
+        return text.left>=frame.left+1&&text.right<=frame.right-1&&
+          text.top>=frame.top+1&&text.bottom<=frame.bottom-1;
+      });
+    })
   })`);
   // Seven active-summary rows, eight source rows: the unified active bar counts
   // all source rows before filters, unlike the historical B00 active-only card.
+  // The 30/11 desktop reference intentionally increases the status tile
+  // minimum from 44px to 74px. Verify all eleven real tiles, content fit and
+  // no geometry jump when the selection outline/check appears; keep exact
+  // filtering/count/order assertions and the separate compact mobile limit.
+  const originalBucketHeights=fourDesktop.stages.flatMap(stage=>stage.bucketHeights);
+  const selectedGeometry=quickSummary.bucketHeights.length===11&&
+    quickSummary.bucketHeights.every((height,index)=>height>=73.5&&height<=90&&
+      Math.abs(height-originalBucketHeights[index])<=1)&&quickSummary.bucketContentsFit;
   if(quickSummary.selected!==1||quickSummary.total!==7||quickSummary.result.replace(/\s/g,'')!=='2/8'||
       quickSummary.selectedSummary!=='Bước tiếp theo'||
-      !quickSummary.totalLabelBeforeCount||quickSummary.bucketHeight<44||quickSummary.bucketHeight>54)
+      !quickSummary.totalLabelBeforeCount||!selectedGeometry)
     throw Error('Summary compact/order/selected-state regression: '+JSON.stringify(quickSummary));
+  console.log('THREE_PROGRESS_CARDS_SELECTED_GEOMETRY_PASS '+JSON.stringify(quickSummary.bucketHeights));
   // Public PR QA: record the actual SELECTED filter on the synthetic 7-row
-  // fixture. Mobile layout must not wrap any stage LABEL or spill the cards.
+  // fixture. Mobile labels may occupy two lines in the 30/11 design.
   const selectedDesktopShot=await send('Page.captureScreenshot',{format:'png'});
   writeFileSync('hophdnd-summary-filter-selected-desktop.png',
     Buffer.from(selectedDesktopShot.data,'base64'));
@@ -4429,16 +4465,25 @@ try{
     return {width:window.innerWidth,
       cardOverflow:grid.scrollWidth>grid.clientWidth+1,
       labelOverflow:labels.some(l=>l.scrollWidth>l.clientWidth+1),
-      multilineLabels:labels.some(l=>l.getBoundingClientRect().height>
-        parseFloat(getComputedStyle(l).lineHeight)*1.2),
+      labelTooTall:labels.some(l=>l.getBoundingClientRect().height>
+        parseFloat(getComputedStyle(l).lineHeight)*2.05),
+      textFits:buttons.every(button=>{
+        const frame=button.getBoundingClientRect();
+        return [...button.querySelectorAll('span,strong')].every(part=>{
+          const range=document.createRange();range.selectNodeContents(part);
+          const text=range.getBoundingClientRect();
+          return text.left>=frame.left-.5&&text.right<=frame.right+.5&&
+            text.top>=frame.top-.5&&text.bottom<=frame.bottom+.5;
+        });
+      }),
       maxButtonHeight:Math.max(...buttons.map(b=>b.getBoundingClientRect().height)),
       selected:buttons.filter(b=>b.getAttribute('aria-pressed')==='true').length,
       active:!!active,clear:!!active?.querySelector('button')
     };
   })()`);
   if(selectedMobile.width!==390||selectedMobile.cardOverflow||
-      selectedMobile.labelOverflow||selectedMobile.multilineLabels||
-      selectedMobile.maxButtonHeight>58||selectedMobile.selected!==1||
+      selectedMobile.labelOverflow||selectedMobile.labelTooTall||!selectedMobile.textFits||
+      selectedMobile.maxButtonHeight>72||selectedMobile.selected!==1||
       !selectedMobile.active||!selectedMobile.clear)
     throw Error('Mobile summary quick-filter layout regression: '+JSON.stringify(selectedMobile));
   const selectedMobileShot=await send('Page.captureScreenshot',{format:'png'});

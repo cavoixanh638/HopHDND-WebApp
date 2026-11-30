@@ -8,17 +8,19 @@ function StageCard({stage,selection,onSelect,showDiagnostics,inlineEditing,onHid
   onSelect:(selection:SummarySelection)=>void;showDiagnostics:boolean;
   inlineEditing?:boolean;onHide?:(key:SummaryStage['id'])=>void}){
   const pct=stage.percent??0;
+  // Presentation only: do not change the report's denominator or completion rule.
+  const completionTone=stage.total===0?'empty':stage.complete/stage.total>=.9?'high':'low';
   return <article className={'item-summary-card item-summary-'+stage.id}
-    data-summary-card={stage.id}>
-    <div className="item-summary-card-head"><h3>{stage.title}:</h3>
+    data-summary-card={stage.id} data-completion-tone={completionTone}>
+    <div className="item-summary-card-head"><h3>{stage.title}: <span className="item-summary-fraction">hoàn thành <strong>{stage.complete}/{stage.total}</strong> nội dung</span></h3>
       {inlineEditing&&<button type="button" className="inline-g01-card-hide"
         aria-label={'Ẩn thẻ '+stage.title} title={'Ẩn thẻ '+stage.title+' (không xóa dữ liệu)'}
         onClick={event=>{event.stopPropagation();onHide?.(stage.id);}}>Ẩn</button>}
-      <strong className="item-summary-percent">{pct}%</strong></div>
-    <p className="item-summary-fraction"><strong>{stage.complete}</strong> / {stage.total} hoàn thành</p>
+    </div>
     <div className="item-summary-progress" role="progressbar"
       aria-label={'Tỷ lệ hoàn thành '+stage.title} aria-valuemin={0}
-      aria-valuemax={100} aria-valuenow={pct}>
+      aria-valuemax={100} aria-valuenow={pct}
+      aria-valuetext={stage.complete+'/'+stage.total+' nội dung hoàn thành ('+pct+'%)'}>
       <span style={{width:pct+'%'}}/>
     </div>
     <div className="item-summary-buckets" role="group" aria-label={'Lọc theo công đoạn '+stage.title}>

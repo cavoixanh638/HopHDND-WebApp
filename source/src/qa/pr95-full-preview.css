@@ -171,14 +171,8 @@
 .pr95-full-preview .item-data-region .list-filter-toolbar{
   padding:4px 0;
 }
-@media(min-width:1100px){
-  .pr95-full-preview .item-summary-card:not(.item-summary-total){
-    padding:8px 6px 7px;
-  }
-  .pr95-full-preview .item-summary-fraction{margin:3px 0 4px}
-  .pr95-full-preview .item-summary-progress{height:5px;margin-bottom:5px}
-  .pr95-full-preview .item-summary-bucket{min-height:41px}
-}
+/* Workflow summary cards intentionally inherit the production design;
+   the preview must not shrink or restyle the three reference cards. */
 
 
 /* Dense synthetic preview only: the admin tools still exist and are available
