@@ -90,18 +90,21 @@ export function abbreviateVietnameseName(name:string):string {
     words[words.length-1]].join('');
 }
 /** A leader's office title is NEVER part of their abbreviated personal name.
- * Keep official labels (PCVP, Q.CVP, PCT, PCTT etc.) exactly as stored in Excel.
+ * PCT TT is one office title, not a personal-name prefix. PCTTT is its known legacy typo.
+ * PCT, PCTT, PCVP, Q.CVP and other titles retain their established behavior.
  * This changes displayed text only; source values and filters stay untouched. */
 export function abbreviateLeaderName(value:string):string {
-  const input=value.trim();
+  const input=value.trim().replace(/^PCTTT(?=$|\s|[:：–-])/iu,'PCT TT');
   if(!input)return input;
-  const leading=input.match(/^((?:Q\.\s*CVP|Q\.?\s*CT|PCVP|CVP|PCTT|PCT|CT))(\s*[:：–-]\s*|\s+)(.+)$/iu);
+  if(/^PCT\s+TT$/iu.test(input))return 'PCT TT';
+  const leading=input.match(/^((?:Q\.\s*CVP|Q\.?\s*CT|PCVP|CVP|PCT\s+TT|PCTT|PCT|CT))(\s*[:：–-]\s*|\s+)(.+)$/iu);
   if(leading){
     const [,title,separator,name]=leading;
     const abbreviated=abbreviateVietnameseName(name);
-    return title+(separator.trim()?separator:' ')+abbreviated;
+    const shownTitle=/^PCT\s+TT$/iu.test(title)?'PCT TT':title;
+    return shownTitle+(separator.trim()?separator:' ')+abbreviated;
   }
-  const trailing=input.match(/^(.+?)\s+(\((?:Q\.\s*CVP|Q\.?\s*CT|PCVP|CVP|PCTT|PCT|CT)\))$/iu);
+  const trailing=input.match(/^(.+?)\s+(\((?:Q\.\s*CVP|Q\.?\s*CT|PCVP|CVP|PCT\s+TT|PCTT|PCT|CT)\))$/iu);
   if(trailing)return abbreviateVietnameseName(trailing[1])+' '+trailing[2];
   // A bare title is a role, not a person: never turn it into initials.
   return abbreviateVietnameseName(input);

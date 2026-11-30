@@ -1,3 +1,9 @@
+## 29/11/2026 — Candidate UI viết tắt PCT TT
+
+Tách riêng sửa helper abbreviateLeaderName từ yêu cầu tại #262: giữ chức danh PCT TT, chỉ rút phần họ tên; nhận diện PCTTT trong chế độ viết tắt, giữ nguồn nguyên vẹn. Không gồm luồng sửa dữ liệu Firebase của #262. Kiểm thử unit bổ sung, giữ full QA hiện hành. Chưa xác nhận exact CI hoặc phát hành.
+
+---
+
 ## 29/11/2026 — Candidate PDF tiến độ: chia đều các khâu và căn giữa dọc
 
 Baseline đã phát hành: source `2f3978244a68660bbdf0920ce7ed8c21f49ef834`, Pages `339bb4c7f1b261b1ed35f184a31af116238bdbfd`. Commit checkpoint nguyên tree `89e7ab7ca8c0cbd4d1043f38811331f3a7d21be2` tại nhánh backup/20261129-before-pdf-progress-equal-rows trước khi chỉnh code. Dùng grid các track 1fr lấp đầy chiều cao ô bảng, cho row nở tự nhiên theo nội dung. Hai trục text căn trái và tâm dọc bằng nhau, giữ đường ngang và quy ước print cũ. Test Chromium đo 1/2/3 khâu, hàng cao, wrap, và tất cả QA in cũ. Chưa xác nhận exact CI/publisher.

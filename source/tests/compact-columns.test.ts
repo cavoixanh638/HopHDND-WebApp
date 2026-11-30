@@ -66,6 +66,17 @@ describe('Optional document/stage projection and staff groups are read-only pres
     expect(abbreviateLeaderName('PCVP Trịnh Nam Hưng')).toBe('PCVP T.N.Hưng');
     expect(abbreviateLeaderName('Q.CVP Nguyễn Ngọc Hùng')).toBe('Q.CVP N.N.Hùng');
     expect(abbreviateLeaderName('PCT Trần Văn Quân')).toBe('PCT T.V.Quân');
+    // TT is Thường trực, never a personal initial. Do not change the input.
+    const standing='PCT TT Nguyễn Minh An';
+    expect(abbreviateLeaderName(standing)).toBe('PCT TT N.M.An');
+    expect(standing).toBe('PCT TT Nguyễn Minh An');
+    expect(abbreviateLeaderName('PCTTT Nguyễn Minh An')).toBe('PCT TT N.M.An');
+    expect(abbreviateLeaderName('PCT  TT Nguyễn Minh An')).toBe('PCT TT N.M.An');
+    expect(abbreviateLeaderName('PCT\u00a0TT Nguyễn Minh An')).toBe('PCT TT N.M.An');
+    expect(abbreviateLeaderName('PCT TT')).toBe('PCT TT');
+    expect(abbreviateLeaderName('PCT TT N.M.An')).toBe('PCT TT N.M.An');
+    expect(abbreviateLeaderName('PCT TT: Nguyễn Minh An')).toBe('PCT TT: N.M.An');
+    expect(abbreviateLeaderName('Nguyễn Minh An (PCT TT)')).toBe('N.M.An (PCT TT)');
     expect(abbreviateLeaderName('PCTT Phạm Minh Đức')).toBe('PCTT P.M.Đức');
     expect(abbreviateLeaderName('CVP Nguyễn Văn A')).toBe('CVP N.V.A');
     expect(abbreviateLeaderName('PCT: Trần Văn Quân')).toBe('PCT: T.V.Quân');
