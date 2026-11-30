@@ -135,7 +135,7 @@ try{
     }
   });
   await send('Page.enable');await send('Runtime.enable');await send('Network.enable');
-  await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
+  await send('Emulation.setDeviceMetricsOverride',{width:1600,height:1000,deviceScaleFactor:1,mobile:false});
   await send('Page.navigate',{url:'http://127.0.0.1:'+port+'/compact-qa.html?full=1'});
   await waitFor("document.querySelector('[data-preview=pr95-l4-full]') && document.querySelector('.item-summary-total')",
     'full preview list with ItemSummaryCards');
@@ -148,7 +148,7 @@ try{
     const stages=cards.filter(x=>x.dataset.summaryCard!=='total').map(x=>({
       id:x.dataset.summaryCard,
       fraction:x.querySelector('.item-summary-fraction')?.textContent.trim(),
-      percent:x.querySelector('.item-summary-percent')?.textContent.trim(),
+      percent:x.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow'),
       buttons:[...x.querySelectorAll('button[data-summary-stage]')].map(b=>({
         stage:b.dataset.summaryStage,label:b.querySelector('span')?.textContent.trim(),
         count:Number(b.querySelector('strong')?.textContent),
@@ -188,6 +188,48 @@ try{
     const role=label==='Đăng xuất mô phỏng'?'guest':'admin';
     await waitFor('document.querySelector(".pr95-full-preview")?.dataset.role==='+JSON.stringify(role),'role transition to '+role);
   };
+  const summaryGeometry=()=>evaluate(String.raw`(()=>{
+    const grid=document.querySelector('.item-summary-grid');
+    const cards=[...grid.querySelectorAll('article[data-completion-tone]')];
+    const rects=cards.map(card=>card.getBoundingClientRect());
+    const details=cards.map(card=>{
+      const bar=card.querySelector('[role=progressbar]');
+      const fraction=card.querySelector('.item-summary-card-head .item-summary-fraction')?.textContent.trim();
+      const match=fraction?.match(/^hoàn thành ([0-9]+)[/]([0-9]+) nội dung$/);
+      const buttons=[...card.querySelectorAll('.item-summary-bucket')];
+      const fit=buttons.every(button=>{
+        const frame=button.getBoundingClientRect();
+        return [...button.querySelectorAll('span,strong')].every(part=>{
+          const r=document.createRange();r.selectNodeContents(part);
+          const t=r.getBoundingClientRect();
+          return t.left>=frame.left-.5&&t.right<=frame.right+.5&&
+            t.top>=frame.top-.5&&t.bottom<=frame.bottom+.5;
+        });
+      });
+      const width=bar.getBoundingClientRect().width;
+      const progress=Number(bar.getAttribute('aria-valuenow'));
+      return {key:card.dataset.summaryCard,count:buttons.length,fit,
+        fraction:!!match&&!card.querySelector('.item-summary-percent')&&
+          bar.getAttribute('aria-valuetext')?.includes(match[1]+'/'+match[2]),
+        progress:Math.abs(bar.firstElementChild.getBoundingClientRect().width-width*progress/100)<=1,
+        height:Math.max(...buttons.map(b=>b.getBoundingClientRect().height)),
+        note:card.querySelector('.item-summary-unmatched')?.getBoundingClientRect().bottom??null};
+    });
+    const mobile=innerWidth<=980;
+    const layout=rects.length===3&&rects.every((r,i)=>r.width>0&&
+      (mobile?(i===0||r.top>=rects[i-1].bottom-1):
+        Math.abs(r.top-rects[0].top)<2&&Math.abs(r.width-rects[0].width)<2&&Math.abs(r.height-rects[0].height)<2));
+    return {width:innerWidth,layout,details,overflow:grid.scrollWidth>grid.clientWidth+1};
+  })()`);
+  const assertGeometry=async label=>{
+    const v=await summaryGeometry();
+    assert(v.layout&&!v.overflow&&v.details.map(x=>x.count).join(',')==='4,4,3'&&
+      v.details.every(x=>x.fit&&x.fraction&&x.progress&&x.height<=(v.width<=560?72:140)),
+      'Progress card geometry '+label+': '+JSON.stringify(v));
+    const notes=v.details.map(x=>x.note).filter(x=>x!==null);
+    if(v.width>980&&notes.length===3)assert(notes.every(n=>Math.abs(n-notes[0])<2),'diagnostic footer rails');
+    console.log('QUICK_UI_SUMMARY_GEOMETRY_PASS '+label+' '+JSON.stringify(v));
+  };
   const guestInitial=await diagnostic();
   assert(guestInitial.role==='guest'&&guestInitial.unmatchedNodes===0&&!guestInitial.leak,
     'guest must not expose unmatched diagnostic DOM or accessible text');
@@ -195,6 +237,7 @@ try{
     'three document kinds and three stage cards');
   assert(JSON.stringify(guestInitial.stages.map(x=>x.buttons.length))===JSON.stringify([4,4,3]),
     'guest retains 4/4/3 status buckets');
+  await assertGeometry('desktop-guest');
   await capture('pr95-v5-l2-preview-guest-before.png');
   await gearAction('Đăng nhập quản trị (mô phỏng)');
   const adminVisible=await diagnostic();
@@ -204,6 +247,7 @@ try{
     'all three diagnostic notes visible only to admin');
   assert(safeNumbers(adminVisible)===safeNumbers(guestInitial),
     'role must not change totals/chips/4–4–3 bucket counts');
+  await assertGeometry('desktop-admin');
   await capture('pr95-v5-l2-preview-admin.png');
   await gearAction('Đăng xuất mô phỏng');
   const guestAfterLogout=await diagnostic();
@@ -271,6 +315,7 @@ try{
   const mobile=await state();
   assert(mobile.kinds.length===3&&mobile.width===390,'three kinds on mobile');
   assert(mobile.kinds.every(x=>x.bounds.left>=-1&&x.bounds.right<=391),'mobile chips not clipped');
+  await assertGeometry('mobile-guest');
   await capture('pr95-v5-l2-mobile-initial.png');
   await click('qppl');
   await waitFor("document.querySelector('[data-summary-kind=qppl]').getAttribute('aria-pressed')==='true'",'mobile click');

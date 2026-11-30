@@ -1,3 +1,9 @@
+## 30/11/2026 — Candidate tối giản CI, tích hợp #265
+
+Head trước migration 7359a17efdd7e8230e7e5314b361772f38c9040a: 9/10 workflow PASS, 1208 unit PASS; desktop geometry/selected PASS, mobile fail vì kiểm thử cũ cấm nhãn hai dòng. Sửa đo <=2 dòng và <=72px, fit. Một nguồn phân loại quick UI: CSS, summary renderer, geometry đã duyệt và test tương ứng. Verify source quick = typecheck/unit/build/Chromium, A4 riêng cho CSS, các suite khác NOT_APPLICABLE; operational push cũng chọn phạm vi. Publisher auto quick giữ guard Rules/SHA/build/assets và focused Chrome, không lặp full Emulator. Unknown/auth/data/permissions/parser/policy/workflow/test runner vẫn full. Migration cần owner approval một lần, chưa xác nhận CI/deploy. Không đổi Rules, dữ liệu, quyền, billing, biến.
+
+---
+
 ## 30/11/2026 — Sửa regression kích thước ba thẻ theo thiết kế mới
 
 CI exact `41164b9c80484984a4d383790105db4588751de5`: 9/10 PASS; TypeScript, unit, Emulator, build và Chromium `THREE_PROGRESS_CARDS_LAYOUT_PASS` đều đạt. Smoke dừng tại kiểm tra cũ giới hạn chiều cao 44–54px dù thiết kế mới đặt 74px trên desktop lớn. Cập nhật kiểm tra cả 11 ô đạt 74–90px, chữ/số nằm trong ô và chiều cao không đổi quá 1px khi chọn lọc; giữ nguyên kiểm tra số hồ sơ, trạng thái lọc, bàn phím, mobile 390px, quyền. Không sửa code sản phẩm, chính sách hay cổng phát hành ở lượt này. Chờ exact CI; owner approval vẫn bắt buộc sau merge.

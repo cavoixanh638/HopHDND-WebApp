@@ -1,3 +1,11 @@
+## CHỈ THỊ 30/11/2026 — TỐI GIẢN KIỂM THỬ VÀ PHÁT HÀNH
+
+- Chủ dự án yêu cầu giảm tối đa thời gian/chi phí. CSS, ItemSummaryCards và geometry đã duyệt + đúng unit test liên quan dùng quick UI: Verify source một lần cài dependency, TypeScript/unit, build Spark thật, fixture + Chromium dropdown và summary desktop/mobile/admin/guest. CSS giữ A4/clipboard độc lập. Các check khác giữ tên cho branch rules nhưng báo NOT_APPLICABLE, không cài Firebase/Excel/emulator; không coi skipped là PASS thực tế.
+- Auto publisher chỉ dùng quick QA khi cổng full-history auto và diff từ published baseline đủ điều kiện; giữ hash Rules, build/asset, exact SHA, race guard. Auth/data/permissions/import/unknown/test runner/policy/workflow/package/manual dispatch vẫn full. Summary chỉ auto khi nguyên import, cổng diagnostics và không thêm API đặc quyền. Không sửa Rules, dữ liệu, quyền, secrets, billing hoặc biến. Migration này full QA, owner Run workflow một lần; sau đó UI nhẹ auto, không phê duyệt lặp.
+- Mobile summary theo ảnh mới cho tối đa 2 dòng, ô <=72px ở 390px, chữ/số fit, không tràn, giữ 11 nút lọc. Desktop 74px. Dùng fixture Chrome thật, không bỏ test để ép phát hành.
+
+---
+
 ## CHỈ THỊ 30/11/2026 — BA THẺ TIẾN ĐỘ THEO ẢNH THAM CHIẾU
 
 - Ba thẻ Trình Thành ủy, Trình HĐND xây dựng NQ, Trình HĐND ban hành NQ rộng/cao đồng đều trên desktop, viền nhạt góc bo. Tiêu đề căn giữa, cùng dòng “hoàn thành X/Y nội dung”; không có % hiển thị riêng, vẫn giữ aria progressbar. Thanh tiến độ theo số liệu hiện tại; màu cam dưới 90%, xanh từ 90% (ngưỡng màu thuần trình bày), xám khi không có hồ sơ. Các ô trạng thái giữ đúng 4/4/3, nhãn phía trên, số lớn bên dưới, màu ngữ nghĩa/user palette, có lọc click/bàn phím như cũ. Footer chưa chuẩn hóa/ngoài nhóm vẫn chỉ Admin. Giữ thẻ Tổng số nội dung, filter và mọi mẫu lưu. Mobile xếp dọc, nhóm bốn có thể xuống 2x2.

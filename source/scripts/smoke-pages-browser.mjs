@@ -4450,7 +4450,7 @@ try{
     throw Error('Summary compact/order/selected-state regression: '+JSON.stringify(quickSummary));
   console.log('THREE_PROGRESS_CARDS_SELECTED_GEOMETRY_PASS '+JSON.stringify(quickSummary.bucketHeights));
   // Public PR QA: record the actual SELECTED filter on the synthetic 7-row
-  // fixture. Mobile layout must not wrap any stage LABEL or spill the cards.
+  // fixture. Mobile labels may occupy two lines in the 30/11 design.
   const selectedDesktopShot=await send('Page.captureScreenshot',{format:'png'});
   writeFileSync('hophdnd-summary-filter-selected-desktop.png',
     Buffer.from(selectedDesktopShot.data,'base64'));
@@ -4465,16 +4465,25 @@ try{
     return {width:window.innerWidth,
       cardOverflow:grid.scrollWidth>grid.clientWidth+1,
       labelOverflow:labels.some(l=>l.scrollWidth>l.clientWidth+1),
-      multilineLabels:labels.some(l=>l.getBoundingClientRect().height>
-        parseFloat(getComputedStyle(l).lineHeight)*1.2),
+      labelTooTall:labels.some(l=>l.getBoundingClientRect().height>
+        parseFloat(getComputedStyle(l).lineHeight)*2.05),
+      textFits:buttons.every(button=>{
+        const frame=button.getBoundingClientRect();
+        return [...button.querySelectorAll('span,strong')].every(part=>{
+          const range=document.createRange();range.selectNodeContents(part);
+          const text=range.getBoundingClientRect();
+          return text.left>=frame.left-.5&&text.right<=frame.right+.5&&
+            text.top>=frame.top-.5&&text.bottom<=frame.bottom+.5;
+        });
+      }),
       maxButtonHeight:Math.max(...buttons.map(b=>b.getBoundingClientRect().height)),
       selected:buttons.filter(b=>b.getAttribute('aria-pressed')==='true').length,
       active:!!active,clear:!!active?.querySelector('button')
     };
   })()`);
   if(selectedMobile.width!==390||selectedMobile.cardOverflow||
-      selectedMobile.labelOverflow||selectedMobile.multilineLabels||
-      selectedMobile.maxButtonHeight>58||selectedMobile.selected!==1||
+      selectedMobile.labelOverflow||selectedMobile.labelTooTall||!selectedMobile.textFits||
+      selectedMobile.maxButtonHeight>72||selectedMobile.selected!==1||
       !selectedMobile.active||!selectedMobile.clear)
     throw Error('Mobile summary quick-filter layout regression: '+JSON.stringify(selectedMobile));
   const selectedMobileShot=await send('Page.captureScreenshot',{format:'png'});
