@@ -11,6 +11,7 @@ import { getKpis } from '../domain/reporting';
 import {canonicalStatus} from '../domain/status-contract';
 import {partyProgressEditIssue} from '../domain/party-progress-edit';
 import { MemoReportTable } from '../features/reports/ReportTable';
+import {QuickProgressReport} from '../features/reports/QuickProgressReport';
 import { applyInlineReportAction, type InlineReportAction } from '../features/reports/inline-g02-report-actions';
 import {ReportInlineVisualToolbar} from '../features/settings/inline-g03-ReportInlineVisualToolbar';
 import {inlineG03ApplyVisualChange,inlineG03VisualEqual,inlineG03VisualValue,inlineG03RestoreVisual,type ReportInlineVisualChange} from '../features/settings/inline-g03-report-visual-adapter';
@@ -813,6 +814,7 @@ export function App({firebase,TransferPanel}:{firebase?:FirebaseController;Trans
         <div className="kpi-grid">{[['Đang trình', kpis.total, `${kpis.nq} nghị quyết · ${kpis.bc} báo cáo`], ['Sở chưa trình', kpis.pending, 'Chờ hồ sơ từ đơn vị'], ['VP đang xử lý', kpis.doing, 'Đang xử lý và hoàn thiện'], ['Đã hoàn thành', kpis.completed, 'Trạng thái hoàn thành đã xác nhận']].map(([label, value, note]) => <article className="kpi-card" key={String(label)}><span>{label}</span><strong className="kpi-value">{value}</strong><span className="kpi-note">{note}</span></article>)}</div>
         
         <div className="toolbar"><label className="field">Phân nhóm theo<select value={group} onChange={e => setGroup(e.target.value as GroupField)}>{GROUP_OPTIONS.map(option => <option value={option.key} key={option.key}>{option.label}</option>)}</select></label><span className="muted">Bấm vào số lượng để xem nội dung. Rút/lưu trữ được loại khỏi báo cáo.</span>
+        {adminTools&&<QuickProgressReport items={workspace.items} groupIdentities={catalog.groupIdentities} sourceLabel={sourceLabel} loadedAt={workspace.loadedAt} disabled={workspace.busy||workspace.cachePending||!!workspace.message||!!workspace.protectedRecovery} demo={isDemo||privateTest}/>}
         {inlineAllowed&&<button type="button" className="button ghost inline-g02-mode"
           aria-pressed={inlineEditing} disabled={inlinePending}
           onClick={()=>{
