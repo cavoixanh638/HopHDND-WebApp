@@ -2926,9 +2926,10 @@ body.is-printing #print-target .report-cell-sizer {display:none!important;}
 
 
 /* 01/12/2026: real admin navigation now has three equal tabs.
+   Reserve enough width for the full Vietnamese list title and status badge.
    Scope to the real App; historical isolated two-tab previews stay unchanged. */
 .app-shell.imperial-sky-theme > nav.nav-tabs.primary-section-switcher[data-quick-report-nav] {
-  grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,980px);max-width:980px;
+  grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,1120px);max-width:1120px;
 }
 .app-shell.imperial-sky-theme > nav.nav-tabs.primary-section-switcher[data-quick-report-nav] .primary-section-card:not(.active) {
   background:var(--imperial-ice);color:var(--imperial-ink);border-color:var(--imperial-border);
@@ -2939,7 +2940,7 @@ body.is-printing #print-target .report-cell-sizer {display:none!important;}
 .app-shell.imperial-sky-theme > nav.nav-tabs.primary-section-switcher[data-quick-report-nav] .section-card-state {
   width:60px;min-width:60px;flex-basis:60px;padding:2px 4px;
 }
-@media(max-width:1040px){
+@media(max-width:1240px){
   .app-shell.imperial-sky-theme > nav.nav-tabs.primary-section-switcher[data-quick-report-nav] {width:calc(100% - 46px);max-width:none;margin-right:46px;margin-left:0;}
   .app-shell.imperial-sky-theme > nav.nav-tabs.primary-section-switcher[data-quick-report-nav] .section-card-title {white-space:normal;overflow-wrap:break-word;}
 }

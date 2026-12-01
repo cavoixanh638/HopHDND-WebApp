@@ -1698,7 +1698,7 @@ try{
     const noIcons=nav.querySelectorAll('.section-card-icon').length===0;
     const activeBadge=!!selected&&getComputedStyle(selected.querySelector('.section-card-state')).backgroundColor!=='rgba(0, 0, 0, 0)';
     const cardDepth=!!activeStyle?.boxShadow.includes('10px 24px')&&!!idleStyle?.boxShadow.includes('4px 14px');
-    return {ok:nav?.getBoundingClientRect().width<=1000&&
+    return {ok:nav?.getBoundingClientRect().width<=1120.5&&
       restrainedGradient&&distinct&&border&&noIcons&&activeBadge&&cardDepth&&
       geometry.length===3&&geometry.every(g=>g.lines===1&&g.titleFits&&!g.overflow&&g.rightInset>=8&&g.rightInset<=29)&&
       Math.abs(geometry[0].rightInset-geometry[1].rightInset)<1&&
@@ -1710,8 +1710,7 @@ try{
       getComputedStyle(unselected.querySelector('.section-card-state')).visibility==='hidden'&&
       getComputedStyle(selected.querySelector('.section-card-state')).visibility==='visible'&&
       cards.every(el=>el.querySelector('.section-card-state')?.textContent==='Đang xem')&&
-      Math.abs(boxes[0].width-boxes[1].width)<1&&
-      Math.abs(boxes[0].height-boxes[1].height)<1&&
+      boxes.every(box=>Math.abs(box.width-boxes[0].width)<1&&Math.abs(box.height-boxes[0].height)<1)&&
       cards.filter(el=>el.classList.contains('active')).length===1&&
       !document.querySelector('.brand,.demo-banner,.page-heading,.unknown-note'),
       labels,widths:boxes.map(box=>Math.round(box.width)),geometry,restrainedGradient,distinct,border,noIcons,activeBadge,cardDepth,
@@ -2492,7 +2491,7 @@ try{
       top.left>=0&&top.right<=window.innerWidth+1&&top.width>=nav.width&&
       !!gear&&gear.width>=27&&gear.width<=29&&
       gear.left>=nav.right&&gear.right>=top.right-40&&gear.right<=top.right+2&&
-      nav.width<=1000&&Math.abs((nav.left+nav.right)/2-(reference.left+reference.right)/2)<=3&&
+      nav.width<=1120.5&&Math.abs((nav.left+nav.right)/2-(reference.left+reference.right)/2)<=3&&
       reference.left>=0&&reference.right<=window.innerWidth+1,
       shellClass:shell.className,activeTab:document.querySelector('.nav-tabs button[aria-current=page]')?.textContent?.trim(),
       mainCssWidth:getComputedStyle(document.querySelector('main')).width,
