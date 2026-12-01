@@ -2,11 +2,13 @@
 
 GitHub Pages serves the generated **`index.html` at the repository root**. Source code, tests, configuration and documentation live under **`source/`**.
 
-When source changes reach `main`, [the publish workflow](.github/workflows/publish-pages.yml) runs TypeScript checks, unit tests, Spark Auth/RTDB Emulator tests, security checks and `npm run build:spark`. It commits refreshed root `index.html`, `assets/` and `version.json` only after successful checks. Pull requests are checked separately by [verify-source](.github/workflows/verify-source.yml).
+## Automatic frontend publication (01/12/2026)
 
-**UI-only deployment does not require updating GitHub Actions variables.** The release guard ([source/scripts/pages-release-policy.mjs](source/scripts/pages-release-policy.mjs)) checks **all unpublished commits since `version.json.source_sha`**, not just the last commit. Approved presentation paths (styles, selected List components, width helpers and UI QA) publish automatically after passing build/tests. A change to Firebase Rules, authentication, shared data contracts, privileged data flows, dependencies, workflow logic or another unlisted path **continues to require `HOPHDND_PAGES_APPROVED_MAIN_SHA` matching the exact `main` commit**. The one-time `HOPHDND_SPARK_PRODUCTION_CONFIRMED=true` gate and separately verified status-CAS Rules hash remain mandatory. This Pages workflow **never deploys Firebase Rules or writes production database data**.
+Source changes pushed to `main` automatically run [the publish workflow](.github/workflows/publish-pages.yml). No per-commit approval, variable update or **Run workflow** click is required. The optional manual run is only for a retry or a full verification. The workflow runs TypeScript checks, unit tests and a public Spark build; scoped QA avoids unrelated browser and emulator work for audited presentation changes. Unknown, new, data, auth, shared contract or workflow changes retain full QA. Refinements of the existing quick-report modules can use the report-only lane if their imports and read-only boundaries stay intact.
 
-The first policy transition from the already-reviewed UI fix (#198) is pinned to the previous published source/parent SHA; future changes to release policy itself are **not** UI-only and remain gated.
+The last published source in `version.json` is the comparison baseline, not just the latest commit. Failed checks leave the existing published assets in place. The final push is non-force and checks that main still matches the tested source SHA. Older hashed assets remain available to cached browser HTML. Pull requests use QA selection, not an approval prediction gate.
+
+The existing one-time `HOPHDND_SPARK_PRODUCTION_CONFIRMED` cutover and the separate direct-status-CAS production Rules hash verification remain unchanged. Publishing **never deploys Firebase Rules, changes authorization or writes production data**. Local operator artifacts are never included. The retired per-release owner SHA approval helper and historical classifier tests remain for compatibility with archived checks and scope analysis; they no longer gate this WebApp publisher.
 
 To develop locally: `cd source && npm ci && npm run dev`. To build manually: `cd source && npm run build:pages`. Never edit the bundled HTML as a substitute for TypeScript.
 

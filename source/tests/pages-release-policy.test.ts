@@ -3,7 +3,7 @@ import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 
-describe('GitHub Pages release policy: ordinary UI and safe QA auto, Firebase/data fail closed',()=>{
+describe('GitHub Pages automatic publishing and legacy scope policy',()=>{
   it('passes standalone Node policy regression matrix before allowing a UI release',()=>{
     const cwd=fileURLToPath(new URL('../',import.meta.url));
     const output=execFileSync(process.execPath,
@@ -18,16 +18,14 @@ describe('GitHub Pages release policy: ordinary UI and safe QA auto, Firebase/da
       {cwd,encoding:'utf8',timeout:12000});
     expect(output).toMatch(/fail\s+0/);
   });
-  it('keeps guarded releases manual-only for owner without editing a repository variable',()=>{
+  it('automatically publishes main changes without per-SHA owner approval',()=>{
     const workflow=readFileSync(new URL('../../.github/workflows/publish-pages.yml',import.meta.url),'utf8');
-    const helper=readFileSync(new URL('../scripts/pages-release-approval.mjs',import.meta.url),'utf8');
-    expect(workflow).toContain('node source/scripts/pages-release-approval.mjs');
-    expect(workflow).toContain('needs.release-gate.outputs.approved_main_sha');
-    expect(workflow).toContain('node --test source/scripts/pages-release-approval.check.mjs');
-    expect(helper).toContain("eventName==='workflow_dispatch'");
-    expect(helper).toContain("actor.toLowerCase()!==repositoryOwner.toLowerCase()");
-    expect(helper).toContain('approvedSha:head');
-    expect(helper).toContain('approvedSha:legacyApprovedSha');
+    expect(workflow).toContain('branches: [main]');
+    expect(workflow).toContain('Select QA from the last published source (no manual approval)');
+    expect(workflow).toContain('git merge-base --is-ancestor');
+    expect(workflow).not.toContain('HOPHDND_PAGES_APPROVED_MAIN_SHA');
+    expect(workflow).not.toContain('pages-release-approval.mjs');
+    expect(workflow).not.toContain('needs.release-gate');
     expect(workflow).toContain('if [ "$(git rev-parse origin/main)" != "$GITHUB_SHA" ]');
   });
   it('allows only the reviewed, exact-SHA one-time UI migration; preserves guarded future edits',()=>{
@@ -47,16 +45,16 @@ describe('GitHub Pages release policy: ordinary UI and safe QA auto, Firebase/da
     expect(smoke).toContain('BROWSER_PAGES_TEST_ARTIFACT_AUTO_BUILT_PASS');
     expect(smoke).toContain("if(error?.code!=='ENOENT')throw error;");
   });
-  it('keeps a separate Spark cutover gate and exact SHA approval for sensitive changes',()=>{
+  it('keeps Spark cutover, scoped QA, Rules hash, exact-source and public-only build gates',()=>{
     const flow=readFileSync(new URL('../../.github/workflows/publish-pages.yml',import.meta.url),'utf8');
     expect(flow).toContain("vars.HOPHDND_SPARK_PRODUCTION_CONFIRMED == 'true'");
-    expect(flow).toContain('needs: release-gate');
-    expect(flow).toContain("needs.release-gate.outputs.release_allowed == 'true'");
-    expect(flow).toContain('node source/scripts/pages-release-policy.mjs');
-    expect(flow).toContain('node --test source/scripts/pages-release-policy.check.mjs');
-    expect(flow).toContain('HOPHDND_PAGES_APPROVED_MAIN_SHA');
-    expect(flow).toContain('--baseline "$RELEASE_BASELINE"');
-    expect(flow).toContain('--assert-mode "$RELEASE_MODE"');
+    expect(flow).toContain('npm run typecheck');
+    expect(flow).toContain('npm test');
+    expect(flow).toContain('--suite verify-full --from "$baseline"');
+    expect(flow).toContain('HOPHDND_STATUS_CAS_APPROVED_RULES_SHA256');
+    expect(flow).toContain('git merge-base --is-ancestor "$baseline" "$GITHUB_SHA"');
+    expect(flow).not.toContain('HOPHDND_PAGES_APPROVED_MAIN_SHA');
+    expect(flow).not.toContain('pages-release-approval.mjs');
     expect(flow).toContain('npm run test:spark');
     expect(flow).toContain('npm run build:spark');
     expect(flow).toContain('npm run build:compact:qa');

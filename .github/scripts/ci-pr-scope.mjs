@@ -30,7 +30,23 @@ const quickModules=new Set([
   'source/src/features/items/list-nowrap-widths.ts',
   'source/src/features/items/l03-width-geometry.ts',
 ]);
+// Read-only quick report refinements: existing imports must stay fixed and
+// source code must not acquire new network, storage or write capabilities.
+// New files or changes in App/auth/Firebase still fall back to full QA.
+const quickReportModules=new Set([
+  'source/src/domain/quick-progress.ts',
+  'source/src/features/reports/quick-progress-print.ts',
+  'source/src/features/reports/QuickProgressReport.tsx',
+]);
+const quickReportTest='source/src/domain/quick-progress.test.ts';
+const imports=source=>source.split('\n').filter(line=>/^\s*import\b/.test(line)).map(line=>line.trim()).sort().join('\n');
+export function isSafeQuickReportChange(before,after){
+  if(typeof before!=='string'||!before.trim()||typeof after!=='string'||!after.trim())return false;
+  if(imports(before)!==imports(after))return false;
+  return !/\b(?:fetch|WebSocket|XMLHttpRequest|EventSource|localStorage|sessionStorage|indexedDB|globalThis|process|Function|eval|require|importScripts|firebase|writeDatabase|setDoc|updateDoc|deleteDoc|runTransaction|savePermissions|sendBeacon|postMessage|onUpdate)\b|dangerouslySetInnerHTML|import\s*\(|^\s*export\s+(?:\*|\{[^}]*\})\s+from\b/m.test(after);
+}
 const quickTests=new Set([
+  quickReportTest,
   'source/tests/pr95-ui-v2-l1-summary-render.test.tsx',
   'source/tests/pr95-v5-l2-admin-summary-diagnostics.test.tsx',
   'source/tests/pr95-v6-l3-layout.test.ts',
@@ -43,7 +59,7 @@ const quickCss=path=>/^source\/src\/[a-zA-Z0-9_./-]+\.css$/.test(path);
 const doc=path=>path==='README.md'||path==='AGENTS.md'||path==='source/AGENTS.md'||/^(?:source\/)?docs\/[a-zA-Z0-9_./-]+\.md$/.test(path);
 export function isQuickUiOnly(paths){
   return Array.isArray(paths)&&paths.length>0&&paths.length<=3000&&paths.every(p=>
-    typeof p==='string'&&!p.includes('..')&&(doc(p)||quickCss(p)||quickModules.has(p)||quickTests.has(p)));
+    typeof p==='string'&&!p.includes('..')&&(doc(p)||quickCss(p)||quickModules.has(p)||quickReportModules.has(p)||quickTests.has(p)));
 }
 const safePresentationModules = new Set([
   'source/src/components/ColumnResizeHandle.tsx',
@@ -67,6 +83,7 @@ export function classifyPath(path) {
   if (path.startsWith('.github/') || path.startsWith('qa-standards/')) return 'critical';
   if (path === 'README.md' || path.startsWith('docs/') || path.startsWith('source/docs/') || path.endsWith('.md')) return 'docs';
   if(path==='source/src/features/items/ItemSummaryCards.tsx')return 'summary';
+  if(quickReportModules.has(path)||path===quickReportTest)return 'report';
   if (path === 'source/src/features/items/list-print.ts' || path === 'source/src/presentation/print-layout.json') return 'print';
   if (path === 'source/src/presentation/ui-presentation.json') return 'picker';
   if (pickerPresentationModules.has(path)) return 'picker';
@@ -139,7 +156,16 @@ export function evaluateCheckout(suite,{eventName=process.env.GITHUB_EVENT_NAME,
           return full('quick-ui-source-boundary-rejected');
       }
     }
-    return {...decideScope(suite,paths),files:paths.length};
+    const quick=isQuickUiOnly(paths);
+    if(quick){
+      for(const path of paths.filter(p=>quickReportModules.has(p))){
+        if(!isSafeQuickReportChange(git('show',base+':'+path),git('show','HEAD:'+path)))
+          return full('quick-report-source-boundary-rejected');
+      }
+    }
+    const reportOnly=quick&&paths.some(p=>quickReportModules.has(p)||p===quickReportTest)&&
+      paths.every(p=>doc(p)||quickReportModules.has(p)||p===quickReportTest);
+    return {...decideScope(suite,paths),files:paths.length,reportOnly};
   }catch(error){return full('diff-unavailable-run-all',String(error).slice(0,180));}
 }
 
@@ -156,7 +182,7 @@ function main() {
   console.log(`HOPHDND_QA_SCOPE suite=${suite} status=${status} reason=${decision.reason} kinds=${decision.kinds.join(',')} changed_files=${decision.files}`);
   if (decision.detail) console.warn('Diff unavailable; full suite required: ' + decision.detail);
   if (process.env.GITHUB_OUTPUT) {
-    appendFileSync(process.env.GITHUB_OUTPUT, `run=${decision.run ? 'true' : 'false'}\n`);
+    appendFileSync(process.env.GITHUB_OUTPUT, `run=${decision.run ? 'true' : 'false'}\nreport_only=${decision.reportOnly===true?'true':'false'}\n`);
   }
   if (process.env.GITHUB_STEP_SUMMARY) {
     appendFileSync(process.env.GITHUB_STEP_SUMMARY,

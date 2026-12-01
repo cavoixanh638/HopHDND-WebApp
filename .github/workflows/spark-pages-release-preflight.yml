@@ -35,10 +35,10 @@ jobs:
           flow = Path('.github/workflows/publish-pages.yml').read_text()
           required = [
               "vars.HOPHDND_SPARK_PRODUCTION_CONFIRMED == 'true'",
-              'node source/scripts/pages-release-policy.mjs',
-              "needs.release-gate.outputs.release_allowed == 'true'",
-              'source/scripts/pages-release-policy.check.mjs',
-              'HOPHDND_PAGES_APPROVED_MAIN_SHA',
+              'Select QA from the last published source (no manual approval)',
+              'git merge-base --is-ancestor',
+              'npm run typecheck',
+              'npm test',
               'npm run build:spark',
               'npm run test:spark',
               'dist-spark/index.html',
@@ -47,10 +47,11 @@ jobs:
           for needle in required:
               assert needle in flow, f"SPARK_RELEASE_HOLD missing guard: {needle}"
           forbidden = ['npm run build:pages', 'npm run build:spark:operator',
-                       'HOPHDND_PARENT_COMMIT_ENDPOINT', 'HOPHDND_RELEASE_BACKENDS_CONFIRMED']
+                       'HOPHDND_PARENT_COMMIT_ENDPOINT', 'HOPHDND_RELEASE_BACKENDS_CONFIRMED',
+                       'HOPHDND_PAGES_APPROVED_MAIN_SHA', 'pages-release-approval.mjs', 'firebase deploy']
           for needle in forbidden:
               assert needle not in flow, f"SPARK_RELEASE_HOLD unsafe legacy build or approval: {needle}"
-          print('SPARK_PAGES_CUTOVER_AND_SENSITIVE_APPROVAL_GATES_PRESENT')
+          print('SPARK_PAGES_CUTOVER_AND_AUTOMATIC_QA_GATES_PRESENT')
           PY
       - name: Install exact dependencies
         run: npm ci

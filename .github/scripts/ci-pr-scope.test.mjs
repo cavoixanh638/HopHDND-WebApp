@@ -4,7 +4,7 @@ import {mkdtempSync, rmSync, writeFileSync, mkdirSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
-import {classifyPath, decideScope, evaluateCheckout, changedPathsFromCheckout, isQuickUiOnly, SUITE_KINDS} from './ci-pr-scope.mjs';
+import {classifyPath, decideScope, evaluateCheckout, changedPathsFromCheckout, isQuickUiOnly, isSafeQuickReportChange, SUITE_KINDS} from './ci-pr-scope.mjs';
 
 const expectedSuites = ['verify-full','operational','excel-schema','original-excel','guest-save','two-browser','list-browser','list-ui-parity','simple-admin','status-cas'];
 test('suite registry is complete and bounded',()=>{
@@ -158,4 +158,18 @@ test('summary plus approved tests is quick; a mixed unknown file is full',()=>{
 test('quick path matching rejects traversal, arbitrary QA and unknown modules',()=>{
   for(const path of ['source/src/../test.css','source/src/data/unknown.ts','source/src/qa/compact-qa-main.tsx','source/scripts/pr95-v5-l2-summary-preview-browser.mjs'])
     assert.equal(isQuickUiOnly([path]),false,path);
+});
+
+
+test('existing read-only quick report refinements use the targeted report lane; core or new imports run full',()=>{
+  const files=['source/src/domain/quick-progress.ts','source/src/features/reports/quick-progress-print.ts','source/src/features/reports/QuickProgressReport.tsx','source/src/domain/quick-progress.test.ts'];
+  assert.equal(isQuickUiOnly(files),true);
+  for(const suite of expectedSuites)assert.equal(decideScope(suite,files).run,false,suite);
+  assert.equal(decideScope('verify-full',[...files,'source/src/app/App.tsx']).run,true);
+  const before="import {reportItems} from './reporting';\nexport const label='old';";
+  assert.equal(isSafeQuickReportChange(before,before.replace('old','new')),true);
+  for(const after of [before+"\nimport {db} from '../data/firebase-repository';",before+"\nfetch('/api');",before+"\nlocalStorage.setItem('x','y');",before+"\nexport * from '../data/secret';",'']){
+    assert.equal(isSafeQuickReportChange(before,after),false);
+  }
+  assert.equal(isSafeQuickReportChange('',before),false);
 });

@@ -15,6 +15,7 @@ on:
       - "source/package.json"
       - "source/package-lock.json"
       - ".github/workflows/publish-pages.yml"
+      - ".github/scripts/ci-pr-scope.mjs"
 
 permissions:
   contents: write
@@ -24,46 +25,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release-gate:
-    # UI-only source changes auto-publish after validation. Guarded changes
-    # require an explicit Run workflow click by the repository owner, scoped
-    # ONLY to the selected main SHA. The legacy variable is optional.
-    # Never deploy Firebase Rules or touch database data here.
-    if: ${{ github.ref == 'refs/heads/main' && vars.HOPHDND_SPARK_PRODUCTION_CONFIRMED == 'true' }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    outputs:
-      release_allowed: ${{ steps.policy.outputs.release_allowed }}
-      policy_mode: ${{ steps.policy.outputs.policy_mode }}
-      baseline_sha: ${{ steps.policy.outputs.baseline_sha }}
-      approved_main_sha: ${{ steps.approval.outputs.approved_main_sha }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-      - name: Verify UI-only and owner-dispatch release guards (NO DEPLOY)
-        run: |
-          node --test source/scripts/pages-release-policy.check.mjs
-          node --test source/scripts/pages-release-approval.check.mjs
-      - name: Resolve owner-only manual approval for this run (no variable edits)
-        id: approval
-        env:
-          LEGACY_APPROVED_MAIN_SHA: ${{ vars.HOPHDND_PAGES_APPROVED_MAIN_SHA }}
-        run: node source/scripts/pages-release-approval.mjs
-      - name: Classify every unpublished commit (fail closed)
-        id: policy
-        env:
-          APPROVED_MAIN_SHA: ${{ steps.approval.outputs.approved_main_sha }}
-        run: |
-          node source/scripts/pages-release-policy.mjs --head "$GITHUB_SHA" --approved "$APPROVED_MAIN_SHA"
   publish:
-    needs: release-gate
-    if: ${{ needs.release-gate.outputs.release_allowed == 'true' }}
+    # All main frontend updates publish automatically after scoped QA.
+    # Keep the one-time Spark cutover gate; never deploy Rules or mutate RTDB.
+    if: ${{ github.ref == 'refs/heads/main' && vars.HOPHDND_SPARK_PRODUCTION_CONFIRMED == 'true' }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -79,13 +44,16 @@ jobs:
           node-version: "24"
           cache: npm
           cache-dependency-path: source/package-lock.json
-      - name: Select quick UI publishing QA (auto history only)
+      - name: Select QA from the last published source (no manual approval)
         id: qa_scope
-        if: needs.release-gate.outputs.policy_mode == 'auto'
         working-directory: .
-        env:
-          RELEASE_BASELINE: ${{ needs.release-gate.outputs.baseline_sha }}
-        run: node .github/scripts/ci-pr-scope.mjs --suite verify-full --from "$RELEASE_BASELINE"
+        shell: bash
+        run: |
+          set -euo pipefail
+          baseline="$(node -e 'const v=require("./version.json"); if(v.mode!=="spark"||!/^[0-9a-f]{40}$/.test(v.source_sha))throw Error("Invalid published source"); console.log(v.source_sha)')"
+          git merge-base --is-ancestor "$baseline" "$GITHUB_SHA"
+          node .github/scripts/ci-pr-scope.mjs --suite verify-full --from "$baseline"
+          echo "RELEASE_SOURCE=$GITHUB_SHA"
       - uses: actions/setup-java@v4
         if: steps.qa_scope.outputs.run != 'false'
         with:
@@ -101,11 +69,13 @@ jobs:
       - name: Unit tests
         run: npm test
       - name: Build isolated real UI QA fixture
+        if: steps.qa_scope.outputs.report_only != 'true'
         run: npm run build:compact:qa
-      - name: Real Chromium full smoke for core/unknown or owner-approved migration
+      - name: Real Chromium full smoke for core or unknown changes
         if: steps.qa_scope.outputs.run != 'false'
         run: node scripts/smoke-pages-browser.mjs
-      - name: Real Chromium quick dropdown and summary checks (all releases)
+      - name: Real Chromium quick dropdown and summary checks (non-report-only releases)
+        if: steps.qa_scope.outputs.report_only != 'true'
         run: |
           node scripts/pr95-v5-l1-dropdown-browser.mjs
           node scripts/pr95-v5-l2-summary-preview-browser.mjs
@@ -176,42 +146,29 @@ jobs:
         working-directory: .
         shell: bash
         env:
-          APPROVED_MAIN_SHA: ${{ needs.release-gate.outputs.approved_main_sha }}
           SPARK_PRODUCTION_CONFIRMED: ${{ vars.HOPHDND_SPARK_PRODUCTION_CONFIRMED }}
-          RELEASE_MODE: ${{ needs.release-gate.outputs.policy_mode }}
-          RELEASE_BASELINE: ${{ needs.release-gate.outputs.baseline_sha }}
           # Write token is provided ONLY to this final, guarded push step.
           RELEASE_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           if [ "$GITHUB_REF" != "refs/heads/main" ] ||
-             [ "$SPARK_PRODUCTION_CONFIRMED" != "true" ] ||
-             [ -z "$RELEASE_BASELINE" ]; then
-            echo "::error::PAGES_RELEASE_HOLD: wrong ref, Spark not confirmed, or release baseline missing"
+             [ "$SPARK_PRODUCTION_CONFIRMED" != "true" ]; then
+            echo "::error::PAGES_RELEASE_HOLD: wrong ref or Spark not confirmed"
             exit 1
           fi
-          if [ "$RELEASE_MODE" != "auto" ] && 
-             { [ "$RELEASE_MODE" != "approved" ] || [ "$APPROVED_MAIN_SHA" != "$GITHUB_SHA" ]; }; then
-            echo "::error::PAGES_RELEASE_HOLD: security/data changes require an owner Run workflow approval for this exact main SHA"
-            exit 1
-          fi
-          # Re-evaluate against the original published baseline: version.json
-          # has already been regenerated in this worktree, so never use it as
-          # a fresh baseline for this final check.
-          node source/scripts/pages-release-policy.mjs \
-            --head "$GITHUB_SHA" --baseline "$RELEASE_BASELINE" \
-            --approved "$APPROVED_MAIN_SHA" --assert-mode "$RELEASE_MODE" --print-mode >/dev/null
+          # All source changes are authorized by their arrival on main.
+          # Only a successful build and QA for this exact SHA may publish.
           test -n "$RELEASE_PUSH_TOKEN" || { echo "::error::PAGES_RELEASE_HOLD: missing push credential"; exit 1; }
           push_auth="$(printf 'x-access-token:%s' "$RELEASE_PUSH_TOKEN" | base64 -w0)"
           git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $push_auth" fetch origin main
           if [ "$(git rev-parse origin/main)" != "$GITHUB_SHA" ] ||
              [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
-            echo "::error::PAGES_RELEASE_HOLD: main advanced; run approval again for the new SHA"
+            echo "::error::PAGES_RELEASE_HOLD: main advanced; the newer push will build its own SHA"
             exit 1
           fi
           git add -A -- index.html assets version.json
           if git diff --cached --quiet -- index.html assets version.json; then
-            echo "Pages assets already match exactly approved main SHA; nothing to publish."
+            echo "Pages assets already match verified main SHA; nothing to publish."
             exit 0
           fi
           git config user.name "github-actions[bot]"
@@ -221,11 +178,11 @@ jobs:
           # If main advances after this fetch, non-force push will fail closed.
           git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $push_auth" fetch origin main
           if [ "$(git rev-parse origin/main)" != "$GITHUB_SHA" ]; then
-            echo "::error::PAGES_RELEASE_HOLD: main advanced before push; rerun owner approval for new SHA"
+            echo "::error::PAGES_RELEASE_HOLD: main advanced before push; newer main must build separately"
             exit 1
           fi
           if ! git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $push_auth" push origin HEAD:main; then
             echo "::error::PAGES_RELEASE_HOLD: non-force push rejected; do not retry on newer main"
             exit 1
           fi
-          echo "Pages published from CI-verified main SHA (mode: $RELEASE_MODE)."
+          echo "Pages published automatically from CI-verified main SHA."

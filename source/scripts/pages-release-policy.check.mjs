@@ -572,17 +572,16 @@ test('print-only visual QA can evolve, but the real local browser and PDF accept
   }
   assert.equal(decide([commit(head,[printQaPath])]).mode,'hold');
 });
-test('premerge source CI predicts the actual historical release mode, not just changed filenames',()=>{
+test('premerge CI selects QA, not manual Pages approval',()=>{
   const flow=readFileSync(new URL('../../.github/workflows/verify-source.yml',import.meta.url),'utf8');
   assert.ok(flow.includes('fetch-depth: 0'));
   assert.ok(flow.includes('persist-credentials: false'));
-  assert.ok(flow.includes('Predict Pages release mode before merge (NO DEPLOY)'));
-  assert.ok(flow.includes('--head "$GITHUB_SHA" --assert-mode auto'));
-  assert.ok(flow.includes("'fix(print):'*"));
-  assert.ok(flow.includes('github.event.pull_request.title'));
-  assert.ok(flow.includes('git show "$PR_BASE:version.json"'));
-  assert.ok(flow.includes('--baseline "$PR_BASE" --head "$GITHUB_SHA" --print-mode'));
-  assert.ok(flow.includes('if [ "$PR_MODE" = auto ]; then REQUIRE_AUTO=true; fi'));
+  assert.ok(flow.includes('Select quick UI or full source QA'));
+  assert.ok(flow.includes('node .github/scripts/ci-pr-scope.mjs --suite verify-full'));
+  assert.ok(flow.includes('npm run typecheck'));
+  assert.ok(flow.includes('npm test'));
+  assert.ok(!flow.includes('--assert-mode auto'));
+  assert.ok(!flow.includes('Predict Pages release mode before merge'));
 });
 
 test('read-only summary renderer may auto publish; changed imports, diagnostic gate and privileged APIs hold',()=>{
