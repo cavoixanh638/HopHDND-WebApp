@@ -2923,3 +2923,27 @@ body.is-printing #print-target .report-cell-sizer {display:none!important;}
 .report-preview-disclosure > summary:focus-visible {outline:2px solid var(--green);outline-offset:2px;}
 .report-preview-disclosure:not([open]) {padding-bottom:0;}
 .report-preview-disclosure > .muted {margin:6px 4px 8px;}
+
+
+/* 01/12/2026: real admin navigation now has three equal tabs.
+   Scope to the real App; historical isolated two-tab previews stay unchanged. */
+.app-shell.imperial-sky-theme > nav.nav-tabs.primary-section-switcher[data-quick-report-nav] {
+  grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,980px);max-width:980px;
+}
+.app-shell.imperial-sky-theme > nav.nav-tabs.primary-section-switcher[data-quick-report-nav] .primary-section-card:not(.active) {
+  background:var(--imperial-ice);color:var(--imperial-ink);border-color:var(--imperial-border);
+}
+.app-shell.imperial-sky-theme > nav.nav-tabs.primary-section-switcher[data-quick-report-nav] .primary-section-card.active {
+  background:#2E6F95;background:linear-gradient(110deg,#245A79 0%,#2E6F95 100%);color:#F8FBFD;border-color:var(--imperial-deep);
+}
+.app-shell.imperial-sky-theme > nav.nav-tabs.primary-section-switcher[data-quick-report-nav] .section-card-state {
+  width:60px;min-width:60px;flex-basis:60px;padding:2px 4px;
+}
+@media(max-width:1040px){
+  .app-shell.imperial-sky-theme > nav.nav-tabs.primary-section-switcher[data-quick-report-nav] {width:calc(100% - 46px);max-width:none;margin-right:46px;margin-left:0;}
+  .app-shell.imperial-sky-theme > nav.nav-tabs.primary-section-switcher[data-quick-report-nav] .section-card-title {white-space:normal;overflow-wrap:break-word;}
+}
+@media(max-width:820px){
+  .app-shell.imperial-sky-theme > nav.nav-tabs.primary-section-switcher[data-quick-report-nav] .section-card-state{display:none;}
+  .app-shell.imperial-sky-theme > nav.nav-tabs.primary-section-switcher[data-quick-report-nav] .primary-section-card{text-align:center;}
+}

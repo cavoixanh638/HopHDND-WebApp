@@ -60,7 +60,7 @@ import {StartupTimingPanel} from '../components/StartupTimingPanel';
 import {markStartup} from '../data/startup-timings';
 import {compareSourceFromSearch,disableSessionCacheForBenchmark} from '../data/source-comparison';
 
-type Page = 'overview' | 'items' | 'connection' | 'source' | 'customize' | 'items-customize' | 'catalogs'|'sync'|'transfer'|'review';
+type Page = 'overview' | 'items' | 'quick-report' | 'connection' | 'source' | 'customize' | 'items-customize' | 'catalogs'|'sync'|'transfer'|'review';
 declare global {interface Window {HDND_SOURCE?:string;HDND_EXCEL_ENABLED?:boolean;HDND_TEST?:boolean}}
 const connectedRepository=(config:SheetConfig):Repository=>isGoogleHost()&&window.HDND_EXCEL_ENABLED===true&&window.HDND_SOURCE===config.url?new ExcelRepository(config):new SheetsRepository(config);
 
@@ -672,11 +672,12 @@ export function App({firebase,TransferPanel}:{firebase?:FirebaseController;Trans
     const raf=requestAnimationFrame(()=>{reportedPaint.current=true;markStartup('first-data-painted',rows+' dòng · '+(kind==='firebase'?'Database':'Excel')+(fromCache?' · bản lưu đang xác minh':''));});
     return()=>cancelAnimationFrame(raf);
   },[workspace.items,workspace.cachePending,layoutPending,layoutUnavailable,canStartSource,repository.sourceKind]);
-  const loadingWidth=page==='overview'||page==='customize'
+  const loadingWidth=page==='quick-report'?1120:page==='overview'||page==='customize'
     ?confirmedWidths?.report??1120
     :confirmedWidths?.list??1120;
   const frameChoice=accountPage?1100
     :layoutPending||layoutUnavailable?loadingWidth
+    :page==='quick-report'?1120
     :page==='overview'||page==='customize'
       ?(page==='customize'?(reportWidthPreview??reportPageWidth(layout)):reportPageWidth(layout))
       :listPage?(listFramePreview??viewFrameWidth):'auto';
@@ -747,9 +748,10 @@ export function App({firebase,TransferPanel}:{firebase?:FirebaseController;Trans
         </details>
       </div>
     </header>
-    {adminTools&&<nav className="nav-tabs primary-section-switcher" aria-label="Hai phần dữ liệu chính">
+    {adminTools&&<nav className="nav-tabs primary-section-switcher" data-quick-report-nav="true" aria-label="Ba phần dữ liệu chính">
       {([['overview','Báo cáo tổng hợp'],
-        ['items',itemLayout.listTitle??DEFAULT_LIST_TITLE]] as const)
+        ['items',itemLayout.listTitle??DEFAULT_LIST_TITLE],
+        ['quick-report','Báo cáo nhanh']] as const)
         .map(([key,title])=><button type="button" key={key} data-ui-reference-nav={key}
           disabled={editingPage||editorUnsaved} className={'primary-section-card'+(page===key?' active':'')}
           aria-current={page===key?'page':undefined}
@@ -771,7 +773,7 @@ export function App({firebase,TransferPanel}:{firebase?:FirebaseController;Trans
         <span>Chưa đọc được bố cục đã lưu từ Firebase. Không tự áp dụng cấu hình mặc định.</span>
         <button type="button" className="button ghost" onClick={()=>setAllowTemporaryLayout(true)}>Xem dữ liệu tạm (bố cục mặc định)</button>
       </div>:<>
-      {adminTools&&page!=='overview'&&page!=='items'&&<div className="page-heading"><div><h1>{page==='sync'?'Danh mục và cách hiển thị dùng chung':page==='source'?'Nguồn dữ liệu Google Sheets':page==='review'?'Theo dõi thay đổi và phê duyệt':page==='connection'?(isFirebase?'Tài khoản Firebase':'Nguồn dữ liệu'):page==='transfer'?'Nhập / Xuất Excel':page==='customize'?'Tùy chỉnh bảng báo cáo':'Quản lý cột nâng cao'}</h1></div><span className="muted">{workspace.busy?'Đang đọc dữ liệu…':workspace.loadedAt?`Đọc thành công: ${workspace.loadedAt}`:'Chưa đọc được dữ liệu'}</span></div>}
+      {adminTools&&page!=='overview'&&page!=='items'&&page!=='quick-report'&&<div className="page-heading"><div><h1>{page==='sync'?'Danh mục và cách hiển thị dùng chung':page==='source'?'Nguồn dữ liệu Google Sheets':page==='review'?'Theo dõi thay đổi và phê duyệt':page==='connection'?(isFirebase?'Tài khoản Firebase':'Nguồn dữ liệu'):page==='transfer'?'Nhập / Xuất Excel':page==='customize'?'Tùy chỉnh bảng báo cáo':'Quản lý cột nâng cao'}</h1></div><span className="muted">{workspace.busy?'Đang đọc dữ liệu…':workspace.loadedAt?`Đọc thành công: ${workspace.loadedAt}`:'Chưa đọc được dữ liệu'}</span></div>}
       {adminTools&&(page==='connection'||page==='source')&&<div className="account-source-actions">
         <button type="button" className="button ghost" disabled={workspace.busy||common.busy}
           onClick={()=>{void workspace.refresh();void common.refresh();}}>Làm mới dữ liệu</button>
@@ -810,11 +812,11 @@ export function App({firebase,TransferPanel}:{firebase?:FirebaseController;Trans
       {adminTools&&warnings.length > 0 && <details className="notice source-warnings"><summary>{warnings.length} cảnh báo về dữ liệu nguồn</summary><ul>{warnings.map((warning, i) => <li key={i}>{warning}</li>)}</ul></details>}
       {guestRightsNotice&&<p className="guest-rights-hint" role="status">{guestRightsNotice}</p>}
       {dirtyCount>0&&(!isFirebase||Object.keys(workspace.errors).length>0||!!workspace.message||workspace.protectedRecovery)&&<div className="draft-bar"><div><strong>{anonymousVisitor?`${dirtyCount} nội dung đang chờ đồng bộ`: `${dirtyCount} nội dung đang chờ lưu vào ${selectedSource==='primary'?'Firebase Database':isDemo?'dữ liệu mẫu':'nguồn hiện tại'}`}</strong><span> {selectedSource==='primary'?'Phần sửa đang được gửi lên Firebase. Chỉ khi máy chủ xác nhận thì mọi người mới thấy dữ liệu mới.':'Phần sửa hiện chỉ có trên trình duyệt; chưa cập nhật chung.'}</span></div><div className="top-actions"><button className="button ghost" onClick={discard} disabled={workspace.busy}>Bỏ các thay đổi</button>{repository.readOnly&&<button className="button ghost" onClick={workspace.keepDraft} disabled={workspace.busy}>Giữ thay đổi trên máy</button>}<button className="button primary" onClick={() => void saveData()} disabled={workspace.busy||!!repository.readOnly} title={repository.readOnly?dataSaveHint:undefined}>{workspace.busy ? "Đang lưu…" : repository.readOnly?(isFirebase?"Chỉ lưu nháp trên máy":"Chưa thể lưu vào Excel"):isFirebase?"Lưu lại vào Firebase":isDemo?"Lưu vào dữ liệu mẫu":"Lưu dữ liệu vào Excel"}</button></div></div>}
+      {adminTools&&page==='quick-report'&&<QuickProgressReport items={workspace.items} groupIdentities={catalog.groupIdentities} sourceLabel={sourceLabel} loadedAt={workspace.loadedAt} disabled={workspace.busy||workspace.cachePending||!!workspace.message||!!workspace.protectedRecovery} demo={isDemo||privateTest}/>}
       {page === 'overview' && <>
         <div className="kpi-grid">{[['Đang trình', kpis.total, `${kpis.nq} nghị quyết · ${kpis.bc} báo cáo`], ['Sở chưa trình', kpis.pending, 'Chờ hồ sơ từ đơn vị'], ['VP đang xử lý', kpis.doing, 'Đang xử lý và hoàn thiện'], ['Đã hoàn thành', kpis.completed, 'Trạng thái hoàn thành đã xác nhận']].map(([label, value, note]) => <article className="kpi-card" key={String(label)}><span>{label}</span><strong className="kpi-value">{value}</strong><span className="kpi-note">{note}</span></article>)}</div>
         
         <div className="toolbar"><label className="field">Phân nhóm theo<select value={group} onChange={e => setGroup(e.target.value as GroupField)}>{GROUP_OPTIONS.map(option => <option value={option.key} key={option.key}>{option.label}</option>)}</select></label><span className="muted">Bấm vào số lượng để xem nội dung. Rút/lưu trữ được loại khỏi báo cáo.</span>
-        {adminTools&&<QuickProgressReport items={workspace.items} groupIdentities={catalog.groupIdentities} sourceLabel={sourceLabel} loadedAt={workspace.loadedAt} disabled={workspace.busy||workspace.cachePending||!!workspace.message||!!workspace.protectedRecovery} demo={isDemo||privateTest}/>}
         {inlineAllowed&&<button type="button" className="button ghost inline-g02-mode"
           aria-pressed={inlineEditing} disabled={inlinePending}
           onClick={()=>{

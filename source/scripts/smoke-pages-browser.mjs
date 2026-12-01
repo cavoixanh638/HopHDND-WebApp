@@ -1630,9 +1630,9 @@ try{
   if(v6AdminIdentity?.email!=='cavoixanh638@gmail.com'||
     !v6AdminIdentity?.emailVerified||!v6AdminIdentity?.providerIds?.includes('google.com'))
     throw Error('UI6-R02 verified Emulator Google admin identity missing '+JSON.stringify(v6AdminIdentity));
-  await eventually("document.querySelectorAll('nav.primary-section-switcher .primary-section-card').length===2",
+  await eventually("document.querySelectorAll('nav.primary-section-switcher .primary-section-card').length===3",
     'verified admin A01/A02 not rendered',150);
-  console.log('UI6_R02_REAL_ADMIN_TWO_NAV_PASS',JSON.stringify({uid:v6AdminIdentity.uid,provider:'google.com',navCount:2}));
+  console.log('UI6_R02_REAL_ADMIN_THREE_NAV_PASS',JSON.stringify({uid:v6AdminIdentity.uid,provider:'google.com',navCount:3}));
   await eventually("!!document.querySelector('.item-data-table tbody tr:first-child td[data-col-key=\\\"note\\\"] button.cell-history-action')",
     'Verified Admin List history must appear',100);
   if(!await evaluate("!!document.querySelector('.list-font-controls')"))
@@ -1700,11 +1700,11 @@ try{
     const cardDepth=!!activeStyle?.boxShadow.includes('10px 24px')&&!!idleStyle?.boxShadow.includes('4px 14px');
     return {ok:nav?.getBoundingClientRect().width<=1000&&
       restrainedGradient&&distinct&&border&&noIcons&&activeBadge&&cardDepth&&
-      geometry.length===2&&geometry.every(g=>g.lines===1&&g.titleFits&&!g.overflow&&g.rightInset>=8&&g.rightInset<=29)&&
+      geometry.length===3&&geometry.every(g=>g.lines===1&&g.titleFits&&!g.overflow&&g.rightInset>=8&&g.rightInset<=29)&&
       Math.abs(geometry[0].rightInset-geometry[1].rightInset)<1&&
       Math.abs(geometry[0].badgeWidth-geometry[1].badgeWidth)<1&&
-      cards.length===2&&labels[0]==='Báo cáo tổng hợp'&&
-      labels[1]==='Danh sách các ND trình HĐND'&&
+      cards.length===3&&labels[0]==='Báo cáo tổng hợp'&&
+      labels[1]==='Danh sách các ND trình HĐND'&&labels[2]==='Báo cáo nhanh'&&
       boxes.every(box=>box.width>=300&&box.height>=42&&box.height<=72)&&
       !nav.querySelector('.section-card-description')&&
       getComputedStyle(unselected.querySelector('.section-card-state')).visibility==='hidden'&&
@@ -1718,7 +1718,7 @@ try{
       activeShadow:activeStyle?.boxShadow,idleShadow:idleStyle?.boxShadow,
       hovered:cards.map(card=>card.matches(':hover'))};
   })()`);
-  if(!mainSectionCards.ok)throw Error('Two main section cards were not rendered cleanly: '+JSON.stringify(mainSectionCards));
+  if(!mainSectionCards.ok)throw Error('Three main section cards were not rendered cleanly: '+JSON.stringify(mainSectionCards));
   const compactNavigation=await evaluate(`(()=>{
     const nav=document.querySelector('nav.primary-section-switcher');
     const cards=[...(nav?.querySelectorAll('.primary-section-card')??[])];
@@ -1727,7 +1727,7 @@ try{
       active:cards.filter(x=>x.classList.contains('active')).length,
       navGap:parseFloat(getComputedStyle(nav).rowGap)};
   })()`);
-  if(compactNavigation.count!==2||compactNavigation.active!==1||
+  if(compactNavigation.count!==3||compactNavigation.active!==1||
       !compactNavigation.focusable||compactNavigation.heights.some(h=>h>72||h<42))
     throw Error('PR95 compact navigation regression '+JSON.stringify(compactNavigation));
   const compactNavigationShot=await send('Page.captureScreenshot',{format:'png'});
@@ -1786,7 +1786,7 @@ try{
       state:getComputedStyle(el.querySelector('.section-card-state')).visibility,
       gradient:getComputedStyle(el).backgroundImage,color:getComputedStyle(el).color}))`);
   await evaluate("document.querySelectorAll('nav.primary-section-switcher button.primary-section-card')[1].click()");
-  await eventually("document.querySelector('nav.primary-section-switcher button.primary-section-card:last-child')?.classList.contains('active')===true",
+  await eventually("document.querySelector('nav.primary-section-switcher button.primary-section-card[data-ui-reference-nav=items]')?.classList.contains('active')===true",
     'List tab did not become active again');
   const afterSwitch=await evaluate(`[...document.querySelectorAll('nav.primary-section-switcher button.primary-section-card')]
     .map(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,
@@ -1806,6 +1806,39 @@ try{
     throw Error('Main tabs changed size/hidden-label spacing while switching: '+
       JSON.stringify({beforeSwitch,duringSwitch,afterSwitch}));
   console.log('PRIMARY_TABS_FIXED_SIZE_PASS',JSON.stringify({beforeSwitch,duringSwitch,afterSwitch}));
+
+  // Quick report is a real third route. It shows three live tables before
+  // any print action; the print preview uses the same current counts.
+  await evaluate("document.querySelector('[data-ui-reference-nav=quick-report]').click()");
+  await eventually("document.querySelector('[data-quick-report-page]')?.querySelectorAll('[data-quick-report-table]').length===3",
+    'Quick report tab must render all three live tables');
+  const quickPage=await evaluate(`(()=>{
+    const root=document.querySelector('[data-quick-report-page]');
+    const cards=[...root.querySelectorAll('[data-quick-count]')].map(x=>x.textContent.trim());
+    return {active:document.querySelector('[data-ui-reference-nav=quick-report]')?.getAttribute('aria-current'),
+      tables:[...root.querySelectorAll('[data-quick-report-table]')].map(x=>x.dataset.quickReportTable),
+      cards,preview:!!root.querySelector('iframe'),counts:root.querySelector('table[data-quick-report-table=stages] tfoot')?.textContent};
+  })()`);
+  if(quickPage.active!=='page'||quickPage.tables.join(',')!=='stages,departments,rooms'||
+    quickPage.cards.length!==3||quickPage.preview||!quickPage.counts?.includes('TỔNG CỘNG'))
+    throw Error('Quick report main tab regression '+JSON.stringify(quickPage));
+  await eventually("document.querySelector('.quick-report-print')?.disabled===false",'Quick report print not enabled');
+  await evaluate("document.querySelector('.quick-report-print').click()");
+  await eventually("document.querySelector('iframe[title=\"Xem trước báo cáo nhanh A4\"]')?.contentDocument?.querySelectorAll('table').length===3",
+    'Quick report A4 print preview did not load');
+  const quickPrint=await evaluate(`(()=>{
+    const doc=document.querySelector('iframe[title="Xem trước báo cáo nhanh A4"]').contentDocument;
+    return [...doc.querySelectorAll('.kpi strong')].map(x=>x.textContent.trim().replace(/ nội dung$/,''));
+  })()`);
+  if(JSON.stringify(quickPrint)!==JSON.stringify(quickPage.cards))
+    throw Error('Quick report screen and print counts differ '+JSON.stringify({quickPrint,quickPage}));
+  await evaluate("document.querySelector('dialog[open] button[aria-label=\"Đóng cửa sổ\"]').click()");
+  await eventually("!document.querySelector('dialog[open]')",'Quick report preview did not close');
+  await evaluate("document.querySelector('[data-ui-reference-nav=items]').click()");
+  await eventually("document.querySelector('[data-ui-reference-nav=items]')?.getAttribute('aria-current')==='page'&&!!document.querySelector('.item-data-table')",
+    'List must restore after quick report');
+  console.log('QUICK_REPORT_THIRD_TAB_SCREEN_AND_PRINT_PASS',JSON.stringify(quickPage));
+
 
   for(const [selector,color] of [['.active','rgb(248, 251, 253)'],[':not(.active)','rgb(53, 85, 107)']]){
     const query='nav.primary-section-switcher .primary-section-card'+selector;
@@ -5644,8 +5677,8 @@ try{
       if(credentials?.email!=='cavoixanh638@gmail.com'||
         !credentials?.emailVerified||!credentials?.providerIds?.includes('google.com'))
         throw Error('Two-tab Report requires verified Emulator Google admin: '+side.name);
-      await side.until("document.querySelectorAll('nav.primary-section-switcher button.primary-section-card').length===2",
-        'verified admin two navigation cards');
+      await side.until("document.querySelectorAll('nav.primary-section-switcher button.primary-section-card').length===3",
+        'verified admin three navigation cards');
       await side.js("document.querySelectorAll('nav.primary-section-switcher button.primary-section-card')[0].click()");
       await side.until("document.querySelector('.report-table tbody')?.textContent?.includes('Sở V2 thử nghiệm')===true",
         'verified admin Report from new active generation');
